@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Runz</title>
+<meta name="description" content="Runz finds the closest bathroom on your run.">
+<meta name="theme-color" content="#14171A">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Runz">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23C7FF2E'/%3E%3Cpath d='M90 30c24 31 47 57 47 86a47 47 0 0 1-94 0c0-29 23-55 47-86z' fill='%230B0C0E'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0BAMAAADP4xsBAAAAMFBMVEXH/y4LDA4YHRAmLxLB9y0QEg81QhWJryNCUxe77ytkgB2x4ipTaRqhzid2lyCVviUQlLK3AAAACXBIWXMAAAsTAAALEwEAmpwYAAADpElEQVRo3u2azWsTQRTAF11t0jQJk5IYg00bqIcSDxZEKDm41K9exEY8CCWSYntRkYoi4ikBwZMQW7wnJ6+hUs+pB88VjAdP1ZM3U/APcJO0Znfd3Zl5895BmN+thf4os/M+5s0Yhkaj0Wg0Go1G89+T2CdTdytU5uj8ZINIHWGsRqRuMZajMSeZTY9Evd1XFynM5mpfnbEI1BNsQIdA/X2ozuOb4+WhOr2Hrt5ihyygq+tH6iy2eZz9pYmsPhipT+GaY4WROtVGVV9jDi6gqned6jOo5YW5wCw2Xbe6glle3GrEYhNhHmqY5cVNDrW8uMEqNpv/qovYmWlEhmRTY27trp+6QrGpEbd2hPlSwyu3XvJ45dYLQvm9zAJYwM3UqFl7jAWygR/kWMFeD1ZnCYIcJ9h3wtQrVOuhmP5C10NtRbbD1UWq9VDaI2OMAzxqFnnqObwmAa1pCMqnCJk1wrhUgerHfDXwhGDO89UpiyIUVQJyU0Q9R7P1wNsvVhZRp9vwSQIPyKThrZh6hWqpQYsdLYipUw2V8344TfyEesQsRQKBppFVUbV0XY8xYfaovqL8d1wUV8/CB0I8prE6dvUeviCulqw0SSZBjyKjQvLqcRn1eSn1Gxn1aZoMIp9FWjLqHE1ykk5QZllGnbZo8l6fNlXEyMVMQk69TxWMcuEYkVPLDItOyqmrVClELokQqo85BnpPr3MPHjMS6hOu6dUWT70MU28InKeXYQtiN6JRzAVxfEZLoAYDd0hbIMVWYSHTE2hKqrAcsi9QzjqwZrIjcGJqwsY3MwKJUGaYEx/92ZT7R+UO21Ebc/zxllRtdGy3QbO4g3jkaLkXMoHYhxx4Qm0Xr3e/6mm7lsLUt6ETrcFJ2awjlUZ3Hh3E2ngZa0ZpFryN6Fe00Zbju6WGEfEM65j02fG3peGvvq37q6cUJpOTh+2i+QTlNszVUJZCL/F6KpOFVC/kHJJReVphh7IVfHqaNtTGwJeC1R2lZxs2r4MWBPKkw3OF+ajh/xnzqk9CbO78uuK3+dYUH7KEjBXaREN36Nh9gmaAKHKXNLhPshDe9vizZgDv/bkndfgbgPc8dQl8UcX7tzMKDxeWwtUvFe4bzdCRS84yVG7oQ0IypXhH/yFY/cBQfOf5I8h81zJUn9sFtHtZhKd3Sd8dmEF5+RSvU5lt90ev+Rzai1LzuauZTL+yDDxu/hzJ7/82cLnx4tO9s7cuPnz3xdBoNBqNRow/fziKRQKdQMgAAAAASUVORK5CYII=">
+<!--
+  Runz 1.0 - a bathroom finder for runners. One file, no build step.
+  Host it on any static host over HTTPS (GPS needs HTTPS) and it runs.
+
+  Where things live in this file:
+    1. Styles
+    2. Config and starter data   <- edit SEEDS to change the built-in stops
+    3. Map style                 <- colours of the basemap
+    4. Storage, geo maths
+    5. Map, pins, location
+    6. Screens (dock, card, sheets)
+    7. Actions and start-up
+-->
+<style>
+:root{
+  --hivis:#C7FF2E; --night:#14171A; --ink:#0B0C0E; --glass:rgba(17,19,22,.86);
+  --chalk:#F5F6F2; --smoke:rgba(245,246,242,.66); --line:rgba(255,255,255,.11);
+  --you:#4DA3FF; --warn:#FFB547; --danger:#FF6B5E;
+  --round:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --text:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+  --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--night)}
+body{color:var(--chalk);font:500 15px/1.35 var(--text);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;
+  -webkit-user-select:none;user-select:none;touch-action:manipulation}
+button{font:inherit;color:inherit;background:none;border:0;border-radius:0;cursor:pointer;touch-action:manipulation;-webkit-appearance:none;appearance:none}
+a{color:inherit;text-decoration:none}
+svg{display:block;flex:none}
+[hidden]{display:none!important}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--hivis);outline-offset:2px}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);border:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#app{position:fixed;inset:0;overflow:hidden}
+#map{position:absolute;inset:0;background:var(--night)}
+#map:empty::after{content:"Loading map";position:absolute;inset:0;display:grid;place-items:center;color:var(--smoke);font:600 14px/1 var(--text)}
+
+/* Safety net: the few MapLibre rules the map cannot work without, in case its stylesheet is slow or blocked. */
+.maplibregl-map{overflow:hidden;-webkit-tap-highlight-color:rgba(0,0,0,0)}
+.maplibregl-canvas{position:absolute;left:0;top:0}
+.maplibregl-marker{position:absolute;left:0;top:0;will-change:transform}
+.maplibregl-canvas-container.maplibregl-touch-zoom-rotate.maplibregl-touch-drag-pan,
+.maplibregl-canvas-container.maplibregl-touch-zoom-rotate.maplibregl-touch-drag-pan .maplibregl-canvas{touch-action:none}
+
+/* Map credit, restyled for the dark map and moved clear of the controls */
+#map .maplibregl-ctrl-top-right{top:calc(var(--sat) + 52px);right:calc(var(--sar) + 2px);z-index:3}
+#map .maplibregl-ctrl-attrib.maplibregl-compact{background:var(--glass);color:var(--smoke);font:500 11px/20px var(--text);margin:8px 10px}
+#map .maplibregl-ctrl-attrib a{color:var(--chalk)}
+#map .maplibregl-ctrl-attrib-button{filter:invert(1);opacity:.8;background-color:transparent}
+
+/* ---------- Pins ---------- */
+.pin{width:44px;height:44px;display:grid;place-items:center;cursor:pointer;z-index:1}
+.pin-dot{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;
+  background:var(--night);color:var(--hivis);box-shadow:inset 0 0 0 2.5px var(--hivis),0 2px 10px rgba(0,0,0,.55);
+  transition:transform .18s cubic-bezier(.3,1.4,.6,1),box-shadow .18s}
+.pin.is-mine .pin-dot{background:var(--hivis);color:var(--ink);box-shadow:0 0 0 2px rgba(11,12,14,.9),0 2px 10px rgba(0,0,0,.55)}
+.pin-dot svg{transition:opacity .15s}
+#map[data-z=mid] .pin-dot{transform:scale(.78)}
+#map[data-z=far] .pin-dot{transform:scale(.46)}
+#map[data-z=far] .pin-dot svg{opacity:0}
+#map[data-z=far] .pin:not(.is-mine) .pin-dot{box-shadow:inset 0 0 0 5px var(--hivis),0 2px 8px rgba(0,0,0,.55)}
+.pin.is-sel{z-index:4}
+#map .pin.is-sel .pin-dot{transform:scale(1.3);box-shadow:inset 0 0 0 2.5px var(--hivis),0 0 0 3px #fff,0 0 24px rgba(199,255,46,.6)}
+#map .pin.is-mine.is-sel .pin-dot{box-shadow:0 0 0 3px #fff,0 0 24px rgba(199,255,46,.6)}
+#map .pin.is-sel .pin-dot svg{opacity:1}
+.ring{width:26px;height:26px;border-radius:50%;box-shadow:0 0 0 3px #fff,0 0 20px rgba(199,255,46,.7);pointer-events:none;z-index:3}
+.me{width:0;height:0;pointer-events:none;z-index:2}
+.me-acc{position:absolute;left:0;top:0;border-radius:50%;transform:translate(-50%,-50%);
+  background:rgba(77,163,255,.15);border:1px solid rgba(77,163,255,.4)}
+.me-dot{position:absolute;left:-10px;top:-10px;width:20px;height:20px;border-radius:50%;background:var(--you);
+  border:3px solid #fff;box-shadow:0 1px 8px rgba(0,0,0,.6)}
+.ctx{font:700 12px/1 var(--round);color:rgba(245,246,242,.3);letter-spacing:.06em;white-space:nowrap;pointer-events:none}
+
+/* ---------- Top ---------- */
+#top{position:absolute;top:calc(var(--sat) + 10px);left:calc(var(--sal) + 12px);right:calc(var(--sar) + 12px);
+  display:flex;align-items:center;gap:8px;pointer-events:none;z-index:5}
+#top>*{pointer-events:auto}
+.brand{height:36px;padding:0 14px 0 12px;border-radius:18px;display:flex;align-items:center;gap:8px;
+  font:800 17px/1 var(--round);letter-spacing:-.01em}
+.brand i{width:9px;height:9px;border-radius:50%;background:var(--hivis)}
+.notice{margin-left:auto;height:36px;padding:0 13px;border-radius:18px;font:600 13px/1 var(--text);color:var(--warn);
+  display:flex;align-items:center;gap:6px}
+#hint{position:absolute;top:calc(var(--sat) + 100px);left:50%;transform:translateX(-50%);z-index:5;white-space:nowrap;
+  padding:11px 16px;border-radius:999px;font:600 14px/1 var(--text);background:#22262B;border:1px solid var(--line)}
+#aim{position:absolute;left:50%;top:50%;z-index:4;pointer-events:none;transform:translate(-50%,-100%);
+  filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
+#aim::after{content:"";position:absolute;left:50%;bottom:-4px;width:10px;height:5px;margin-left:-5px;border-radius:50%;background:rgba(0,0,0,.55)}
+body:not(.placing) #aim,body:not(.placing) #hint{display:none}
+
+/* ---------- Dock: the answer strip or a stop card, above the action bar ---------- */
+#dock{position:absolute;left:0;right:0;bottom:0;z-index:6;max-width:540px;margin:0 auto;pointer-events:none;
+  padding:0 calc(var(--sar) + 12px) calc(max(var(--sab),14px) + 2px) calc(var(--sal) + 12px);
+  display:flex;flex-direction:column;gap:10px}
+#dock>*>*{pointer-events:auto}
+#bar{display:flex;gap:10px;align-items:center}
+.round{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;flex:none;transition:color .15s}
+.round.is-on{color:var(--hivis)}
+.count{align-content:center;gap:1px}
+.count b{font:800 17px/1 var(--round);font-variant-numeric:tabular-nums}
+.count small{font:600 10px/1 var(--text);color:var(--smoke)}
+.primary{flex:1;min-width:0;height:54px;border-radius:27px;background:var(--hivis);color:var(--ink);
+  font:800 17px/1 var(--round);display:flex;align-items:center;justify-content:center;gap:8px;
+  box-shadow:0 8px 26px rgba(199,255,46,.2);transition:transform .12s}
+.primary:active,.btn:active,.round:active,.strip:active,.chip:active{transform:scale(.97)}
+.ghost{height:54px;border-radius:27px;padding:0 22px;font:700 16px/1 var(--round)}
+
+.strip{display:flex;align-items:center;gap:14px;width:100%;text-align:left;min-height:70px;
+  padding:12px 14px 12px 18px;border-radius:24px;transition:transform .12s}
+.dist{font:800 36px/.9 var(--round);color:var(--hivis);letter-spacing:-.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dist small{font:700 15px/1 var(--round);letter-spacing:0;margin-left:3px}
+.what{flex:1;min-width:0;display:block}
+.what b,.what span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.what b{font:700 17px/1.2 var(--round)}
+.what span{font-size:13px;color:var(--smoke);margin-top:2px}
+.strip>svg{color:var(--smoke)}
+.lead{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none;background:rgba(199,255,46,.14);color:var(--hivis)}
+.lead.warn{background:rgba(255,181,71,.14);color:var(--warn)}
+.spin{width:22px;height:22px;border-radius:50%;border:2.5px solid rgba(199,255,46,.25);border-top-color:var(--hivis);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.card{border-radius:26px;padding:14px 14px 14px 16px;animation:rise .22s ease-out}
+@keyframes rise{from{transform:translateY(14px);opacity:0}}
+.card-top{display:flex;align-items:center;gap:8px;font:600 13px/1 var(--text);color:var(--smoke)}
+.badge{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--hivis);color:var(--ink)}
+.badge.hollow{background:none;color:var(--hivis);box-shadow:inset 0 0 0 2px var(--hivis)}
+.card-top .d{margin-left:auto;font:800 18px/1 var(--round);color:var(--hivis);font-variant-numeric:tabular-nums}
+.x{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:none;background:rgba(255,255,255,.09);color:var(--smoke)}
+.card-top .x{margin-left:auto}
+.card-top .d+.x{margin-left:4px}
+.card h2{font:800 22px/1.15 var(--round);letter-spacing:-.01em;margin-top:9px;overflow-wrap:anywhere}
+.notes{font-size:15px;line-height:1.4;color:rgba(245,246,242,.86);margin-top:6px;overflow-wrap:anywhere}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+.tag{font:600 12px/1 var(--text);padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--smoke)}
+.tag.free{color:var(--hivis);background:rgba(199,255,46,.12)}
+.tag.warn{color:var(--warn);background:rgba(255,181,71,.13)}
+.actions{display:flex;gap:8px;margin-top:14px}
+.btn{height:48px;min-width:48px;border-radius:24px;padding:0 15px;font:700 15px/1 var(--round);white-space:nowrap;
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;background:rgba(255,255,255,.09);transition:transform .12s,background .15s}
+.btn.go{flex:1;background:var(--hivis);color:var(--ink)}
+.btn.is-armed{background:var(--danger);color:var(--ink)}
+
+/* ---------- Sheets ---------- */
+#scrim{position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:8;cursor:pointer}
+#sheet{position:absolute;left:0;right:0;bottom:0;z-index:9;max-width:540px;margin:0 auto;display:flex;flex-direction:column;
+  background:#171A1E;border:1px solid var(--line);border-bottom:0;border-radius:26px 26px 0 0;
+  max-height:calc(var(--vvh,100vh) - var(--sat) - 24px);animation:up .26s cubic-bezier(.2,.9,.3,1)}
+#sheet.is-form{top:calc(var(--vvt,0px) + var(--sat) + 10px);bottom:auto;max-height:none;
+  height:calc(var(--vvh,100vh) - var(--sat) - 10px)}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet-head{display:flex;align-items:center;gap:10px;padding:16px 16px 10px 18px;flex:none}
+.sheet-head h2{font:800 19px/1.1 var(--round);flex:1;min-width:0}
+.sheet-head .link{font:700 16px/1 var(--round);padding:13px 8px;color:var(--smoke)}
+.sheet-head .link.save{color:var(--hivis)}
+.sheet-head .link:disabled{opacity:.35}
+.sheet-body{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 18px calc(var(--sab) + 22px)}
+.field{display:block;margin-top:16px}
+.field>span{display:block;font:600 13px/1 var(--text);color:var(--smoke);margin-bottom:8px}
+input[type=text],textarea{display:block;width:100%;font:500 17px/1.3 var(--text);color:var(--chalk);background:rgba(255,255,255,.06);
+  border:1px solid var(--line);border-radius:14px;padding:13px 14px;-webkit-user-select:text;user-select:text;-webkit-appearance:none;appearance:none}
+textarea{resize:none;height:88px}
+::placeholder{color:rgba(245,246,242,.36)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{height:44px;padding:0 15px;border-radius:22px;border:1px solid var(--line);background:rgba(255,255,255,.05);
+  font:600 15px/1 var(--round);display:inline-flex;align-items:center;gap:7px;transition:transform .12s}
+.chip[aria-pressed=true]{background:var(--hivis);border-color:var(--hivis);color:var(--ink)}
+.where{display:flex;align-items:center;gap:10px;font-size:15px;font-variant-numeric:tabular-nums;color:rgba(245,246,242,.86)}
+.where .btn{margin-left:auto;height:42px}
+.row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 0;border-top:1px solid var(--line);min-height:60px}
+.row:first-child{border-top:0}
+.row .badge{width:34px;height:34px}
+.row .d{font:800 15px/1 var(--round);color:var(--hivis);white-space:nowrap;font-variant-numeric:tabular-nums}
+.fine{font-size:13px;line-height:1.5;color:var(--smoke);margin-top:16px}
+.fine .key{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;margin-right:5px;background:var(--hivis)}
+.fine .key.o{background:none;box-shadow:inset 0 0 0 2px var(--hivis)}
+.fine button{color:var(--chalk);font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:6px 0}
+.steps{margin:6px 0 0 20px;font-size:15px;line-height:1.5}
+.steps li{margin-top:10px;padding-left:2px}
+.steps b{font-weight:700}
+.sheet-body .primary{width:100%;flex:none;margin-top:22px}
+
+#toast{position:absolute;left:50%;top:calc(var(--sat) + 100px);z-index:12;padding:11px 16px;border-radius:20px;
+  width:max-content;max-width:min(calc(100vw - 32px),420px);text-align:center;font:700 14px/1.3 var(--round);background:#22262B;border:1px solid var(--line);opacity:0;transform:translate(-50%,-8px);transition:opacity .2s,transform .2s;pointer-events:none}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- No-map fallback: the stops as a plain list ---------- */
+#nomap{position:absolute;inset:0;z-index:20;background:var(--night);overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:calc(var(--sat) + 22px) 20px calc(var(--sab) + 28px)}
+#nomap>div{max-width:500px;margin:0 auto}
+#nomap h1{font:800 28px/1 var(--round);display:flex;align-items:center;gap:10px}
+#nomap h1 i{width:12px;height:12px;border-radius:50%;background:var(--hivis)}
+#nomap p{color:var(--smoke);margin:12px 0 18px;font-size:15px;line-height:1.5}
+#nomap .primary{width:100%;margin-bottom:14px}
+noscript{position:fixed;inset:0;display:grid;place-items:center;padding:30px;text-align:center;color:#F5F6F2;background:#14171A;font:600 16px/1.5 system-ui,sans-serif}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="map" role="application" aria-label="Map of bathroom stops"></div>
+  <div id="aim" aria-hidden="true"><svg width="46" height="58" viewBox="0 0 46 58"><path d="M23 1.5C11 1.5 2 10.4 2 22c0 14.5 17 31.5 21 34.5C27 53.5 44 36.5 44 22 44 10.4 35 1.5 23 1.5z" fill="#C7FF2E" stroke="#0B0C0E" stroke-width="2"/><circle cx="23" cy="22" r="7.5" fill="#0B0C0E"/></svg></div>
+  <header id="top">
+    <div class="brand glass"><i></i>Runz</div>
+    <button id="notice" class="notice glass" data-act="retry-map" hidden></button>
+  </header>
+  <div id="hint">Drag the map to line up the pin</div>
+  <div id="dock"><div id="slot"></div><div id="bar"></div></div>
+  <div id="scrim" hidden></div>
+  <section id="sheet" role="dialog" aria-modal="true" hidden></section>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="nomap" hidden></div>
+</div>
+<noscript>Runz needs JavaScript turned on to show the map.</noscript>
+
+<script>
+(function () {
+'use strict';
+
+/* ================================================================
+   2. Config and starter data
+   ================================================================ */
+const VERSION = '1.0';
+const STORE_KEY = 'runz:v1';
+// MapLibre GL JS, pinned. The checksums make the browser refuse the files if a CDN ever serves anything
+// different, so change them together with the version number.
+const MAP_LIB = ['https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl',
+                 'https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl'];
+const MAP_LIB_SRI = { js: 'sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL',
+                      css: 'sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK' };
+const TILES = 'https://tiles.openfreemap.org';          // free vector tiles, no key
+const HOME = { center: [-74.008, 40.742], zoom: 11.3 };  // Hudson waterfront
+const FOLLOW_ZOOM = 14.6;
+
+const KINDS = {
+  park:   { label: 'Park' },
+  cafe:   { label: 'Café' },
+  public: { label: 'Public restroom', chip: 'Public' },
+  gym:    { label: 'Gym' },
+  retail: { label: 'Store' },
+  other:  { label: 'Other' }
+};
+const ACCESS = { free: 'Free', customer: 'Customers only', key: 'Ask for key' };
+
+// Starter stops that ship with the app: [id, name, notes, lat, lng, kind, access].
+// They show as outlined pins and are labelled "not verified" until a runner confirms them.
+const SEEDS = [
+  ['s01', 'Central Park – Bethesda Terrace', 'Reliable. Open dawn–dusk.', 40.7740, -73.9712, 'park', 'free'],
+  ['s02', 'Central Park – Heckscher Playground', 'Near 7th Ave entrance.', 40.7686, -73.9776, 'park', 'free'],
+  ['s03', 'Reservoir – 90th St Pump House', 'Just off the loop. Often busy.', 40.7858, -73.9608, 'park', 'free'],
+  ['s04', 'Hudson River Park – Pier 64', 'Clean. Open year-round.', 40.7470, -74.0094, 'park', 'free'],
+  ['s05', 'Riverside Park – 72nd St', 'Boat basin. Closed in winter.', 40.7800, -73.9870, 'park', 'free'],
+  ['s06', 'Blue Bottle – Bryant Park', 'Code on receipt. Buy a drink.', 40.7536, -73.9832, 'cafe', 'customer'],
+  ['s07', 'Whole Foods – Columbus Circle', 'Lower level. No purchase needed.', 40.7686, -73.9830, 'retail', 'free'],
+  ['s08', 'Battery Park – Castle Clinton', 'Tourist-heavy. Long lines AM.', 40.7033, -74.0170, 'park', 'free'],
+  ['s09', 'Pier A Park – Hoboken', 'Skyline views. Open 6a–11p.', 40.7370, -74.0285, 'park', 'free'],
+  ['s10', 'Sinatra Park – Hoboken', 'Mid-waterfront. Locked in winter.', 40.7430, -74.0258, 'park', 'free'],
+  ['s11', 'Hoboken Terminal', 'PATH/NJT concourse. Always open.', 40.7359, -74.0277, 'public', 'free'],
+  ['s12', 'Liberty State Park – Visitor Center', 'Big, clean. Closes at sunset.', 40.7048, -74.0526, 'park', 'free'],
+  ['s13', 'Exchange Place – Hyatt Lobby', 'Walk in confidently.', 40.7163, -74.0331, 'other', 'free'],
+  ['s14', 'Newport Mall – JC', 'Food court level. Open mall hours.', 40.7268, -74.0344, 'retail', 'free']
+];
+
+// Rough mid-channel line of the Hudson as [lat, lng], south to north. A runner cannot cross it on foot
+// below the GW Bridge, so "closest stop" prefers stops on the runner's own side.
+const HUDSON = [[40.600, -74.047], [40.650, -74.045], [40.690, -74.033], [40.705, -74.0255], [40.716, -74.0245],
+  [40.727, -74.021], [40.737, -74.018], [40.747, -74.0175], [40.760, -74.011], [40.780, -74.000],
+  [40.800, -73.984], [40.825, -73.968], [40.852, -73.953], [40.900, -73.925]];
+
+/* Icons: kind glyphs are solid, interface icons are strokes. All on a 24 px grid. */
+const GLYPH = {
+  park: '<path d="M12 1.5 6 9.5h2.7L4.5 16h5.9v6h3.2v-6h5.9L15.3 9.5H18z"/>',
+  cafe: '<path d="M4 7.5h13v6a5.5 5.5 0 0 1-5.5 5.5h-2A5.5 5.5 0 0 1 4 13.5z"/><path d="M17 9.5h1.3a2.7 2.7 0 0 1 0 5.4H17" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="20.2" width="13" height="1.8" rx=".9"/>',
+  public: '<path d="M12 2.5 2.5 8v2h19V8z"/><rect x="4.6" y="11.5" width="2.6" height="6"/><rect x="10.7" y="11.5" width="2.6" height="6"/><rect x="16.8" y="11.5" width="2.6" height="6"/><rect x="2.5" y="19" width="19" height="2.5" rx=".6"/>',
+  gym: '<rect x="1.5" y="9.5" width="3" height="5" rx="1"/><rect x="5" y="6.5" width="3.5" height="11" rx="1.2"/><rect x="8.5" y="10.75" width="7" height="2.5"/><rect x="15.5" y="6.5" width="3.5" height="11" rx="1.2"/><rect x="19.5" y="9.5" width="3" height="5" rx="1"/>',
+  retail: '<path d="M5 8.5h14l-1.1 11.6a1.6 1.6 0 0 1-1.6 1.4H7.7a1.6 1.6 0 0 1-1.6-1.4z"/><path d="M8.5 9.5V7a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  other: '<path d="M12 2.5c3.3 4.3 6.5 7.9 6.5 12a6.5 6.5 0 0 1-13 0c0-4.1 3.2-7.7 6.5-12z"/>'
+};
+const ICON = {
+  locate: '<path d="M20.4 3.6 3.9 10.4a.8.8 0 0 0 .1 1.5l6.2 1.9 1.9 6.2a.8.8 0 0 0 1.5.1z" fill="currentColor" stroke="none"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  close: '<path d="M6 6l12 12M18 6 6 18"/>',
+  go: '<path d="M7 17 17 7M9 7h8v8"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/>',
+  trash: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
+  hide: '<path d="M3 3l18 18M10.6 6.2A9.6 9.6 0 0 1 12 6c5 0 8.5 4 9.5 6a13 13 0 0 1-2.7 3.5M6.5 7.6A13 13 0 0 0 2.5 12c1 2 4.5 6 9.5 6 1.3 0 2.5-.3 3.6-.7M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+  chev: '<path d="m9 6 6 6-6 6"/>',
+  warn: '<path d="M12 4 2.5 20h19zM12 10v4.5M12 17.5h.01"/>'
+};
+const icon = (name, size) => '<svg viewBox="0 0 24 24" width="' + (size || 20) + '" height="' + (size || 20) +
+  '" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[name] + '</svg>';
+const glyph = (kind, size) => '<svg viewBox="0 0 24 24" width="' + (size || 17) + '" height="' + (size || 17) +
+  '" fill="currentColor" aria-hidden="true">' + (GLYPH[kind] || GLYPH.other) + '</svg>';
+
+/* ================================================================
+   3. Map style ("Runz night"): water reads as water, parks as parks,
+      footpaths and greenways are picked out, and nothing else competes with the pins.
+      Uses the OpenMapTiles layer names that OpenFreeMap serves.
+   ================================================================ */
+function mapStyle() {
+  const LAND = '#14171A', WATER = '#0D2A44', GREEN = '#173220';
+  const src = (layer) => ({ source: 'omt', 'source-layer': layer });
+  const cls = function () { return ['match', ['get', 'class'], [].slice.call(arguments), true, false]; };
+  const line = ['match', ['geometry-type'], ['LineString', 'MultiLineString'], true, false];
+  const poly = ['match', ['geometry-type'], ['Polygon', 'MultiPolygon'], true, false];
+  const open = ['!=', ['get', 'brunnel'], 'tunnel'];        // tunnels would look like bridges over the river
+  const width = function () { return ['interpolate', ['exponential', 1.6], ['zoom']].concat([].slice.call(arguments)); };
+  const name = ['coalesce', ['get', 'name:latin'], ['get', 'name']];
+  const road = (id, filter, color, w, minzoom) => Object.assign({ id: id, type: 'line', minzoom: minzoom || 0,
+    filter: ['all', line, open, filter], layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-color': color, 'line-width': w } }, src('transportation'));
+  const label = (id, layer, filter, minzoom, layout, paint) => Object.assign({ id: id, type: 'symbol', minzoom: minzoom, filter: filter,
+    layout: Object.assign({ 'text-field': name, 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-max-width': 8 }, layout),
+    paint: Object.assign({ 'text-color': '#9AA1AA', 'text-halo-color': LAND, 'text-halo-width': 1.4 }, paint) }, src(layer));
+
+  return {
+    version: 8,
+    glyphs: TILES + '/fonts/{fontstack}/{range}.pbf',
+    sources: { omt: { type: 'vector', url: TILES + '/planet' } },
+    layers: [
+      { id: 'land', type: 'background', paint: { 'background-color': LAND } },
+      Object.assign({ id: 'reserve', type: 'fill', filter: poly, paint: { 'fill-color': GREEN, 'fill-opacity': 0.45 } }, src('park')),
+      Object.assign({ id: 'grass', type: 'fill', filter: cls('grass'), paint: { 'fill-color': GREEN } }, src('landcover')),
+      Object.assign({ id: 'wood', type: 'fill', filter: cls('wood'), paint: { 'fill-color': '#132E1D' } }, src('landcover')),
+      Object.assign({ id: 'fields', type: 'fill', filter: cls('pitch', 'track', 'playground', 'stadium'),
+        paint: { 'fill-color': '#1C3B27' } }, src('landuse')),
+      Object.assign({ id: 'cemetery', type: 'fill', filter: cls('cemetery'), paint: { 'fill-color': '#182A20' } }, src('landuse')),
+      Object.assign({ id: 'water', type: 'fill', filter: open, paint: { 'fill-color': WATER } }, src('water')),
+      Object.assign({ id: 'stream', type: 'line', filter: open, layout: { 'line-cap': 'round' },
+        paint: { 'line-color': WATER, 'line-width': width(10, 0.6, 14, 2, 18, 10) } }, src('waterway')),
+      Object.assign({ id: 'pier', type: 'fill', filter: ['all', poly, cls('pier')], paint: { 'fill-color': '#1A1E22' } }, src('transportation')),
+      Object.assign({ id: 'pier-line', type: 'line', filter: ['all', line, cls('pier')],
+        paint: { 'line-color': '#1A1E22', 'line-width': width(13, 1, 16, 5, 19, 22) } }, src('transportation')),
+      Object.assign({ id: 'plaza', type: 'fill', filter: ['all', poly, cls('path')], paint: { 'fill-color': '#1D2227' } }, src('transportation')),
+      Object.assign({ id: 'building', type: 'fill', minzoom: 14,
+        paint: { 'fill-color': '#1B2025', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0, 15.2, 1] } }, src('building')),
+      road('rail', cls('rail'), '#2C3138', width(11, 0.5, 15, 1.2, 18, 3), 11),
+      road('service', cls('service', 'track'), '#2A3037', width(14, 0.4, 16, 2.2, 18, 8), 14),
+      // Footpaths stay quiet (cities map every sidewalk); cycleways are the greenways runners actually use.
+      Object.assign({ id: 'footpath', type: 'line', minzoom: 14.5,
+        filter: ['all', line, open, cls('path'), ['match', ['get', 'subclass'], ['platform', 'corridor', 'cycleway'], false, true]],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#4C5840', 'line-opacity': ['interpolate', ['linear'], ['zoom'], 14.5, 0.3, 16.5, 0.8],
+          'line-width': width(14.5, 0.4, 16, 1, 18, 2.6) } }, src('transportation')),
+      road('minor', cls('minor'), '#343B43', width(12, 0.4, 14, 1.4, 16, 5.5, 18, 16), 11.5),
+      road('medium', cls('secondary', 'tertiary'), '#434B55', width(10, 0.5, 13, 1.3, 14, 2.4, 16, 7.5, 18, 20), 9),
+      road('major', cls('primary', 'trunk'), '#515A65', width(8, 0.6, 12, 1.7, 14, 3.2, 16, 9, 18, 24), 6),
+      road('motorway', cls('motorway'), '#5E6874', width(6, 0.7, 12, 2.2, 14, 4, 16, 10, 18, 26), 5),
+      Object.assign({ id: 'greenway', type: 'line', minzoom: 12,
+        filter: ['all', line, open, cls('path'), ['==', ['get', 'subclass'], 'cycleway']],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#8EA43A', 'line-opacity': ['interpolate', ['linear'], ['zoom'], 12, 0.45, 15, 0.8],
+          'line-width': width(12, 0.5, 15, 1.3, 17, 2.6, 19, 6) } }, src('transportation')),
+
+      label('water-name', 'water_name', ['all', ['!', line], ['has', 'name']], 9,
+        { 'text-font': ['Noto Sans Italic'], 'text-size': ['interpolate', ['linear'], ['zoom'], 9, 11, 15, 14], 'text-letter-spacing': 0.04 },
+        { 'text-color': '#6C9CCB', 'text-halo-color': WATER }),
+      label('water-line-name', 'water_name', ['all', line, ['has', 'name']], 9,
+        { 'text-font': ['Noto Sans Italic'], 'symbol-placement': 'line', 'text-size': 12, 'text-letter-spacing': 0.04 },
+        { 'text-color': '#6C9CCB', 'text-halo-color': WATER }),
+      label('river-name', 'waterway', ['all', line, ['has', 'name']], 12,
+        { 'text-font': ['Noto Sans Italic'], 'symbol-placement': 'line', 'text-size': 12 },
+        { 'text-color': '#6C9CCB', 'text-halo-color': WATER }),
+      label('park-name', 'poi', ['all', cls('park'), ['has', 'name'], ['<=', ['get', 'rank'], 30]], 12.5,
+        { 'text-size': ['interpolate', ['linear'], ['zoom'], 12.5, 11, 16, 13], 'symbol-sort-key': ['get', 'rank'], 'text-padding': 6 },
+        { 'text-color': '#7DB389', 'text-halo-color': '#10160F' }),
+      label('path-name', 'transportation_name', ['all', line, cls('path')], 15,
+        { 'symbol-placement': 'line', 'text-size': 11.5, 'text-letter-spacing': 0.02 }, { 'text-color': '#AEBF6B' }),
+      label('street-name', 'transportation_name', ['all', line, cls('minor', 'service', 'track')], 15,
+        { 'symbol-placement': 'line', 'text-size': ['interpolate', ['linear'], ['zoom'], 15, 10.5, 18, 13], 'text-letter-spacing': 0.02 }, {}),
+      label('road-name', 'transportation_name', ['all', line, cls('motorway', 'trunk', 'primary', 'secondary', 'tertiary')], 12.5,
+        { 'symbol-placement': 'line', 'text-size': ['interpolate', ['linear'], ['zoom'], 12.5, 10.5, 18, 14], 'text-letter-spacing': 0.02 },
+        { 'text-color': '#A9B0B9' }),
+      label('area-name', 'place', cls('suburb', 'quarter', 'neighbourhood'), 11,
+        { 'text-size': ['interpolate', ['linear'], ['zoom'], 11, 11, 15, 14], 'text-letter-spacing': 0.05, 'text-padding': 8,
+          'symbol-sort-key': ['get', 'rank'] },
+        { 'text-color': '#B9BFC7' }),
+      label('town-name', 'place', cls('city', 'town', 'village'), 3,
+        { 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 5, 12, 12, 17], 'symbol-sort-key': ['get', 'rank'] },
+        { 'text-color': '#E1E5EA', 'text-halo-width': 1.6 }),
+
+      // Public toilets mapped by OpenStreetMap volunteers. They ride along in the map tiles for free.
+      Object.assign({ id: 'toilets', type: 'circle', minzoom: 13.5, filter: cls('toilets'),
+        paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 13.5, 3.5, 15, 5, 18, 7],
+          'circle-color': LAND, 'circle-stroke-color': '#C7FF2E', 'circle-stroke-width': 2 } }, src('poi'))
+    ]
+  };
+}
+
+/* ================================================================
+   4. Storage and geo maths
+   ================================================================ */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+const rad = (d) => d * Math.PI / 180;
+
+// Stops you add are kept in this browser's storage. If storage is blocked (private mode, a sandboxed
+// preview) the app still works and simply forgets new stops when the page closes.
+const store = (function () {
+  let ok = true;
+  try { localStorage.setItem(STORE_KEY + ':probe', '1'); localStorage.removeItem(STORE_KEY + ':probe'); } catch (e) { ok = false; }
+  return {
+    ok: () => ok,
+    load: function () {
+      if (!ok) return {};
+      try { const d = JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); return d && typeof d === 'object' ? d : {}; } catch (e) { return {}; }
+    },
+    save: function (data) {
+      if (!ok) return false;
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); return true; } catch (e) { ok = false; return false; }
+    }
+  };
+})();
+
+function miles(a, b) {
+  const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return 2 * 3958.8 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+function distParts(mi) {
+  if (mi < 0.1) return { n: String(Math.max(10, Math.round(mi * 528) * 10)), u: 'ft' };
+  if (mi < 10) return { n: mi.toFixed(1), u: 'mi' };
+  return { n: String(Math.round(mi)), u: 'mi' };
+}
+const distText = (mi) => { const d = distParts(mi); return d.n + ' ' + d.u; };
+
+// true = New Jersey side, false = New York side, null = too far away for the river to matter
+function westOfHudson(p) {
+  const n = HUDSON.length;
+  if (!(p.lat > HUDSON[0][0] && p.lat < HUDSON[n - 1][0]) || p.lng < -74.5 || p.lng > -73.6) return null;
+  let i = 1;
+  while (i < n - 1 && HUDSON[i][0] < p.lat) i++;
+  const a = HUDSON[i - 1], b = HUDSON[i];
+  return p.lng < a[1] + (b[1] - a[1]) * (p.lat - a[0]) / (b[0] - a[0]);
+}
+function isAcross(stop) {
+  if (state.loc.status !== 'on') return false;
+  const mine = westOfHudson(state.loc);
+  return mine !== null && stop.west !== null && stop.west !== mine;
+}
+function ago(ts) {
+  const s = Math.max(0, (Date.now() - ts) / 1000);
+  if (s < 90) return 'just now';
+  if (s < 3600) return Math.round(s / 60) + ' min ago';
+  if (s < 129600) return Math.round(s / 3600) + ' hr ago';
+  if (s < 5184000) return Math.round(s / 86400) + ' days ago';
+  return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
+const isApple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+function directionsURL(s) {
+  const ll = s.lat.toFixed(6) + ',' + s.lng.toFixed(6);
+  return isApple ? 'https://maps.apple.com/?daddr=' + ll + '&dirflg=w'
+                 : 'https://www.google.com/maps/dir/?api=1&destination=' + ll + '&travelmode=walking';
+}
+
+// Every stop, whatever its source, has the same shape. src is 'seed', 'mine' or 'osm'.
+function makeStop(o, src) {
+  if (!o || typeof o !== 'object') return null;
+  const lat = Number(o.lat), lng = Number(o.lng);
+  if (o.id == null || o.lat == null || o.lng == null || !isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  const s = {
+    id: String(o.id), src: src, lat: lat, lng: lng,
+    name: String(o.name || '').trim().slice(0, 60) || 'Unnamed stop',
+    notes: String(o.notes || '').trim().slice(0, 240),
+    kind: KINDS[o.kind] ? o.kind : 'other',
+    access: ACCESS[o.access] ? o.access : 'free',
+    createdAt: Number(o.createdAt) || 0
+  };
+  s.west = westOfHudson(s);
+  return s;
+}
+
+const saved = store.load();
+const seeds = SEEDS.map((r) => makeStop({ id: r[0], name: r[1], notes: r[2], lat: r[3], lng: r[4], kind: r[5], access: r[6] }, 'seed'));
+const state = {
+  mine: (Array.isArray(saved.stops) ? saved.stops : []).map((o) => makeStop(o, 'mine')).filter(Boolean),
+  hidden: new Set(Array.isArray(saved.hidden) ? saved.hidden : []),
+  osm: new Map(),            // public toilets read from the map tiles this session
+  sel: null,                 // id of the open stop
+  mode: 'browse',            // browse | place | form
+  draft: null, placeBack: false,
+  sheet: null,               // null | list | help | form
+  armed: null,               // 'delete' or 'hide' while waiting for the confirming second tap
+  loc: { status: 'idle' },   // idle | locating | on | denied | error
+  wantLoc: !!saved.loc,      // the runner turned location on before, so start it without asking
+  follow: false,
+  basemap: 'loading',        // loading | ok | off
+  nearId: null,
+  view: Array.isArray(saved.view) && saved.view.length === 3 && saved.view.every((n) => typeof n === 'number' && isFinite(n)) &&
+    Math.abs(saved.view[1]) <= 85 ? saved.view : null      // [lng, lat, zoom] the map was last left at
+};
+const stops = () => seeds.filter((s) => !state.hidden.has(s.id)).concat(state.mine);
+function getStop(id) {
+  if (!id) return null;
+  if (id.indexOf('osm:') === 0) return state.osm.get(id) || null;
+  return stops().find((s) => s.id === id) || null;
+}
+function persist() {
+  return store.save({
+    v: 1, loc: state.wantLoc, view: state.view, hidden: Array.from(state.hidden),
+    stops: state.mine.map((s) => ({ id: s.id, name: s.name, notes: s.notes, lat: s.lat, lng: s.lng, kind: s.kind, access: s.access, createdAt: s.createdAt }))
+  });
+}
+function nearest() {
+  if (state.loc.status !== 'on') return null;
+  const me = state.loc, side = westOfHudson(me);
+  let best = null, far = null;
+  const look = function (s) {
+    const d = miles(me, s);
+    if (side !== null && s.west !== null && s.west !== side) { if (!far || d < far.d) far = { stop: s, d: d, across: true }; }
+    else if (!best || d < best.d) best = { stop: s, d: d, across: false };
+  };
+  stops().forEach(look);
+  state.osm.forEach(look);
+  return best || far;
+}
+
+/* ================================================================
+   5. Map, pins, location
+   ================================================================ */
+let map = null, me = null, ring = null, ctx = [], listOnly = false;
+const pins = new Map();
+
+function loadMapLibrary(i) {
+  if (i >= MAP_LIB.length) return noMap();
+  let settled = false;
+  const settle = function () {
+    if (settled) return;
+    settled = true;
+    if (!window.maplibregl) loadMapLibrary(i + 1);
+    else if (!map && !listOnly) startMap();
+  };
+  const css = document.createElement('link');
+  css.rel = 'stylesheet'; css.crossOrigin = 'anonymous'; css.integrity = MAP_LIB_SRI.css; css.href = MAP_LIB[i] + '.css';
+  const js = document.createElement('script');
+  js.crossOrigin = 'anonymous'; js.integrity = MAP_LIB_SRI.js;
+  js.src = MAP_LIB[i] + '.js'; js.async = true; js.onload = settle; js.onerror = settle;
+  document.head.appendChild(css); document.head.appendChild(js);
+  setTimeout(settle, 15000);            // a stalled connection should not leave a blank map forever
+}
+
+function startMap() {
+  try {
+    const all = stops();
+    const b = new maplibregl.LngLatBounds();
+    all.forEach((s) => b.extend([s.lng, s.lat]));
+    const v = state.view;      // reopen where the runner left off; first run frames every stop
+    map = new maplibregl.Map({
+      container: 'map', style: mapStyle(), center: v ? [v[0], v[1]] : HOME.center, zoom: v ? clamp(v[2], 2, 19.5) : HOME.zoom,
+      bounds: !v && all.length > 1 ? b : undefined,
+      fitBoundsOptions: { padding: { top: 96, bottom: 190, left: 44, right: 44 }, maxZoom: 14 },
+      attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0,
+      minZoom: 2, maxZoom: 19.5, fadeDuration: 120
+    });
+  } catch (e) { map = null; return noMap(); }
+  map.touchZoomRotate.disableRotation();
+  if (map.keyboard && map.keyboard.disableRotation) map.keyboard.disableRotation();
+  map.addControl(new maplibregl.AttributionControl({ compact: true }), 'top-right');
+
+  map.on('click', function (e) {
+    if (state.mode !== 'browse') return;
+    const hit = toiletAt(e.point, e.lngLat);
+    if (hit) select(hit); else if (state.sel) select(null);
+  });
+  map.on('dragstart', function () { if (state.follow) { state.follow = false; renderDock(); } });
+  map.on('zoom', function () { zoomClass(); sizeAccuracy(); });
+  map.on('idle', readToilets);
+  let viewTimer = 0;
+  map.on('moveend', function () {
+    clearTimeout(viewTimer);
+    viewTimer = setTimeout(function () {
+      const c = map.getCenter();
+      state.view = [+c.lng.toFixed(5), +c.lat.toFixed(5), +map.getZoom().toFixed(2)];
+      persist();
+    }, 900);
+  });
+  map.on('data', function (e) {
+    if (e.dataType === 'source' && e.sourceId === 'omt' && e.sourceDataType === 'metadata') setBasemap('ok');
+  });
+  map.on('error', function () { if (state.basemap === 'loading') setBasemap('off'); });
+  setTimeout(function () { if (state.basemap === 'loading') setBasemap('off'); }, 10000);
+  window.addEventListener('online', retryBasemap);
+
+  zoomClass(); syncPins(); syncMe();
+  if (state.loc.status === 'on') flyToMe(true);
+  renderDock();
+}
+
+function setBasemap(v) {
+  if (state.basemap === v) return;
+  state.basemap = v;
+  ctx.forEach((m) => m.remove()); ctx = [];
+  if (v === 'off' && map) {
+    // No street map (offline, or a preview that blocks map tiles): a few place names keep the pins readable.
+    [['Manhattan', 40.757, -73.969], ['Hoboken', 40.7475, -74.037], ['Jersey City', 40.722, -74.061],
+     ['Brooklyn', 40.690, -73.985], ['Hudson River', 40.768, -74.007]].forEach(function (c) {
+      const el = document.createElement('div'); el.className = 'ctx'; el.textContent = c[0];
+      ctx.push(new maplibregl.Marker({ element: el }).setLngLat([c[2], c[1]]).addTo(map));
+    });
+  }
+  renderTop();
+}
+function retryBasemap() {
+  if (!map || state.basemap === 'ok') return;
+  state.basemap = 'loading'; renderTop();
+  try { map.setStyle(mapStyle(), { diff: false }); } catch (e) {}
+  setTimeout(function () { if (state.basemap === 'loading') setBasemap('off'); }, 10000);
+}
+
+function zoomClass() {
+  const z = map.getZoom(), v = z < 12.3 ? 'far' : z < 13.6 ? 'mid' : 'near';
+  const el = $('map');
+  if (el.dataset.z !== v) el.dataset.z = v;
+}
+
+function syncPins() {
+  if (!map) return;
+  const want = new Set();
+  stops().forEach(function (s) {
+    want.add(s.id);
+    let p = pins.get(s.id);
+    if (!p) {
+      const el = document.createElement('button');
+      el.type = 'button'; el.className = 'pin';
+      el.innerHTML = '<span class="pin-dot"></span>';
+      el.addEventListener('click', function (e) { e.stopPropagation(); if (state.mode === 'browse') select(s.id); });
+      p = { el: el, marker: new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([s.lng, s.lat]).addTo(map) };
+      pins.set(s.id, p);
+    }
+    p.marker.setLngLat([s.lng, s.lat]);
+    p.el.setAttribute('aria-label', s.name);
+    p.el.classList.toggle('is-mine', s.src === 'mine');
+    p.el.classList.toggle('is-sel', state.sel === s.id);
+    if (p.kind !== s.kind) { p.kind = s.kind; p.el.firstChild.innerHTML = glyph(s.kind); }
+  });
+  pins.forEach(function (p, id) { if (!want.has(id)) { p.marker.remove(); pins.delete(id); } });
+  // A public toilet has no pin of its own (it is a dot drawn by the map), so the open one gets a ring.
+  const s = getStop(state.sel);
+  if (ring) { ring.remove(); ring = null; }
+  if (s && s.src === 'osm') {
+    const el = document.createElement('div'); el.className = 'ring';
+    ring = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([s.lng, s.lat]).addTo(map);
+  }
+}
+
+/* Public toilets from OpenStreetMap. The map tiles already carry them, so the app reads the ones in the
+   tiles it has loaded: no extra server, and the coverage follows wherever the runner is looking. */
+function toiletStop(f) {
+  if (!f.geometry || f.geometry.type !== 'Point') return null;
+  const lng = f.geometry.coordinates[0], lat = f.geometry.coordinates[1];
+  const id = 'osm:' + lat.toFixed(5) + ',' + lng.toFixed(5);
+  if (!state.osm.has(id)) {
+    const p = f.properties || {};
+    const s = makeStop({ id: id, lat: lat, lng: lng, name: p['name:latin'] || p.name || 'Public toilet', kind: 'public' }, 'osm');
+    if (!s) return null;
+    if (state.osm.size >= 5000) state.osm.delete(state.osm.keys().next().value);
+    state.osm.set(id, s);
+  }
+  return id;
+}
+function readToilets() {
+  if (!map || map.getZoom() < 13.5 || !map.getSource('omt')) return;
+  let feats = [];
+  try { feats = map.querySourceFeatures('omt', { sourceLayer: 'poi', filter: ['==', ['get', 'class'], 'toilets'] }); } catch (e) { return; }
+  const before = state.osm.size;
+  feats.forEach(toiletStop);
+  if (state.osm.size !== before) liveUpdate();
+}
+function toiletAt(point, lngLat) {
+  if (!map.getLayer('toilets')) return null;
+  let feats = [];
+  try { feats = map.queryRenderedFeatures([[point.x - 20, point.y - 20], [point.x + 20, point.y + 20]], { layers: ['toilets'] }); } catch (e) { return null; }
+  let best = null, bestD = Infinity;
+  feats.forEach(function (f) {
+    if (!f.geometry || f.geometry.type !== 'Point') return;
+    const d = miles({ lat: lngLat.lat, lng: lngLat.lng }, { lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0] });
+    if (d < bestD) { bestD = d; best = f; }
+  });
+  return best ? toiletStop(best) : null;
+}
+
+/* ---- Location ---- */
+let watchId = null;
+function startLocation() {
+  if (!('geolocation' in navigator)) { state.loc = { status: 'error' }; renderDock(); return; }
+  if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+  if (state.loc.status !== 'on') { state.loc = { status: 'locating' }; renderDock(); if (listOnly) noMap(); }
+  watchId = navigator.geolocation.watchPosition(onPosition, onPositionError, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+}
+function onPosition(pos) {
+  const first = state.loc.status !== 'on';
+  state.loc = { status: 'on', lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy || 0 };
+  if (!state.wantLoc) { state.wantLoc = true; persist(); }
+  syncMe();
+  if (listOnly) { if (first) noMap(); return; }
+  if (first) { if (state.sheet === 'help') closeSheet(); if (state.mode === 'browse' && !state.sel) flyToMe(true); renderDock(); }
+  else {
+    if (state.follow && state.mode === 'browse' && !state.sel && map && !map.isMoving()) map.easeTo({ center: [state.loc.lng, state.loc.lat], duration: 600 });
+    liveUpdate();
+  }
+}
+function onPositionError(err) {
+  if (err && err.code === 1) {                 // the runner, the browser or a sandbox said no
+    if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+    state.loc = { status: 'denied' }; state.follow = false;
+    if (state.wantLoc) { state.wantLoc = false; persist(); }
+    syncMe(); renderDock();
+  } else if (state.loc.status !== 'on') { state.loc = { status: 'error' }; renderDock(); }
+  if (listOnly) noMap();
+}
+function flyToMe(firstFix) {
+  if (!map || state.loc.status !== 'on') return;
+  state.follow = true;
+  map.flyTo({ center: [state.loc.lng, state.loc.lat], zoom: Math.max(map.getZoom(), FOLLOW_ZOOM), duration: firstFix ? 1100 : 700 });
+}
+function syncMe() {
+  if (!map) return;
+  if (state.loc.status !== 'on') { if (me) { me.marker.remove(); me = null; } return; }
+  if (!me) {
+    const el = document.createElement('div'); el.className = 'me';
+    el.innerHTML = '<span class="me-acc"></span><span class="me-dot"></span>';
+    me = { acc: el.firstChild, marker: new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([state.loc.lng, state.loc.lat]).addTo(map) };
+  } else me.marker.setLngLat([state.loc.lng, state.loc.lat]);
+  sizeAccuracy();
+}
+function sizeAccuracy() {
+  if (!me || state.loc.status !== 'on') return;
+  const metresPerPx = 40075016.686 * Math.cos(rad(state.loc.lat)) / (512 * Math.pow(2, map.getZoom()));
+  const px = clamp(2 * state.loc.acc / metresPerPx, 0, 700);
+  me.acc.style.width = me.acc.style.height = (px > 30 ? Math.round(px) : 0) + 'px';
+}
+
+/* ================================================================
+   6. Screens
+   ================================================================ */
+function renderTop() {
+  const n = $('notice');
+  n.hidden = !(map && state.basemap === 'off' && state.mode !== 'place');
+  if (!n.hidden) n.innerHTML = icon('warn', 16) + 'No street map. Retry';
+}
+
+function stripHTML() {
+  const st = state.loc.status;
+  if (st === 'on') {
+    const n = nearest();
+    if (!n) return '';
+    state.nearId = n.stop.id;
+    const d = distParts(n.d);
+    const why = n.across ? 'Closest, but across the Hudson'
+      : n.stop.src === 'osm' ? (n.stop.name === 'Public toilet' ? 'Closest to you, not verified yet' : 'Public toilet, closest to you')
+      : n.stop.access === 'free' ? 'Closest to you' : 'Closest to you, ' + ACCESS[n.stop.access].toLowerCase();
+    return '<button class="strip glass" data-act="nearest"><span class="dist" id="near-d">' + d.n + '<small>' + d.u + '</small></span>' +
+      '<span class="what"><b>' + esc(n.stop.name) + '</b><span>' + why + '</span></span>' + icon('chev', 18) + '</button>';
+  }
+  if (st === 'locating') return '<div class="strip glass"><span class="lead"><span class="spin"></span></span>' +
+    '<span class="what"><b>Finding you</b><span>Waiting for a GPS fix</span></span></div>';
+  if (st === 'denied') return '<button class="strip glass" data-act="help"><span class="lead warn">' + icon('warn', 22) + '</span>' +
+    '<span class="what"><b>Location is off</b><span>See how to turn it on</span></span>' + icon('chev', 18) + '</button>';
+  if (st === 'error') return '<button class="strip glass" data-act="locate"><span class="lead warn">' + icon('warn', 22) + '</span>' +
+    '<span class="what"><b>Can’t find you right now</b><span>Tap to try again</span></span>' + icon('chev', 18) + '</button>';
+  return '<button class="strip glass" data-act="locate"><span class="lead">' + icon('locate', 22) + '</span>' +
+    '<span class="what"><b>Turn on location</b><span>See the closest stop to you</span></span>' + icon('chev', 18) + '</button>';
+}
+
+function armButton(act, ic, label) {
+  const armed = state.armed === act;
+  return '<button class="btn' + (armed ? ' is-armed' : '') + '" data-act="' + act + '" aria-label="' + label + ' this stop">' +
+    icon(ic, 18) + (armed ? label + '?' : '') + '</button>';
+}
+function cardHTML(s) {
+  const osm = s.src === 'osm';
+  const tags = [];
+  if (!osm) tags.push('<span class="tag' + (s.access === 'free' ? ' free' : '') + '">' + ACCESS[s.access] + '</span>');
+  if (isAcross(s)) tags.push('<span class="tag warn">Across the Hudson</span>');
+  tags.push('<span class="tag">' + (osm ? 'Not verified by a runner yet' : s.src === 'seed' ? 'Starter stop, not verified'
+    : s.createdAt ? 'Added ' + ago(s.createdAt) : 'Added by you') + '</span>');
+  let actions = '<a class="btn go" href="' + directionsURL(s) + '" target="_blank" rel="noopener">' + icon('go', 18) + 'Directions</a>';
+  if (s.src === 'mine') actions += '<button class="btn" data-act="edit" aria-label="Edit this stop">' + icon('edit', 18) + '</button>' + armButton('delete', 'trash', 'Delete');
+  else if (s.src === 'seed') actions += armButton('hide', 'hide', 'Hide');
+  else actions += '<button class="btn" data-act="adopt">' + icon('plus', 18) + 'Save as mine</button>';
+  return '<article class="card glass">' +
+    '<div class="card-top"><span class="badge' + (s.src === 'mine' ? '' : ' hollow') + '">' + glyph(s.kind, 14) + '</span>' +
+    '<span>' + (osm ? 'From OpenStreetMap' : KINDS[s.kind].label) + '</span>' +
+    (state.loc.status === 'on' ? '<span class="d" id="card-d">' + distText(miles(state.loc, s)) + '</span>' : '') +
+    '<button class="x" data-act="close" aria-label="Close">' + icon('close', 16) + '</button></div>' +
+    '<h2>' + esc(s.name) + '</h2>' + (s.notes ? '<p class="notes">' + esc(s.notes) + '</p>' : '') +
+    '<div class="tags">' + tags.join('') + '</div><div class="actions">' + actions + '</div></article>';
+}
+function barHTML() {
+  if (state.mode === 'place') return '<button class="ghost glass" data-act="place-cancel">Cancel</button>' +
+    '<button class="primary" data-act="place-ok">Set location</button>';
+  const n = stops().length;
+  return '<button class="round glass' + (state.follow ? ' is-on' : '') + '" data-act="recenter" aria-label="Centre the map on me">' + icon('locate', 22) + '</button>' +
+    '<button class="primary" data-act="add">' + icon('plus', 20) + 'Drop a stop</button>' +
+    '<button class="round glass count" data-act="list" aria-label="All ' + n + ' stops"><b>' + n + '</b><small>stops</small></button>';
+}
+function renderDock() {
+  const s = state.mode === 'browse' ? getStop(state.sel) : null;
+  $('slot').innerHTML = state.mode !== 'browse' ? '' : s ? cardHTML(s) : stripHTML();
+  $('bar').innerHTML = barHTML();
+  $('dock').hidden = state.mode === 'form' || listOnly;
+}
+// A new GPS fix or newly read toilets: change the numbers in place so a tap in progress is never interrupted.
+function liveUpdate() {
+  if (state.mode !== 'browse' || state.loc.status !== 'on') return;
+  const s = getStop(state.sel);
+  if (s) { const el = $('card-d'); if (el) el.textContent = distText(miles(state.loc, s)); else renderDock(); return; }
+  const n = nearest(), el = $('near-d');
+  if (!n || !el || n.stop.id !== state.nearId) return renderDock();
+  const d = distParts(n.d);
+  el.innerHTML = d.n + '<small>' + d.u + '</small>';
+}
+
+function listRows(asLinks) {
+  const on = state.loc.status === 'on';
+  const rows = stops().map((s) => ({ s: s, d: on ? miles(state.loc, s) : 0, far: isAcross(s) }));
+  rows.sort(function (a, b) {
+    if (on) return (a.far - b.far) || (a.d - b.d);
+    return ((b.s.src === 'mine') - (a.s.src === 'mine')) || (b.s.createdAt - a.s.createdAt) || a.s.name.localeCompare(b.s.name);
+  });
+  return rows.map(function (r) {
+    const s = r.s;
+    const kind = KINDS[s.kind].label;
+    const sub = (r.far ? 'Across the Hudson, ' + kind.toLowerCase() : kind) + (s.access === 'free' ? '' : ', ' + ACCESS[s.access].toLowerCase());
+    const inner = '<span class="badge' + (s.src === 'mine' ? '' : ' hollow') + '">' + glyph(s.kind, 18) + '</span>' +
+      '<span class="what"><b>' + esc(s.name) + '</b><span>' + esc(sub) + '</span></span>' + (on ? '<span class="d">' + distText(r.d) + '</span>' : '');
+    return asLinks ? '<a class="row" href="' + directionsURL(s) + '" target="_blank" rel="noopener">' + inner + '</a>'
+                   : '<button class="row" data-act="pick" data-id="' + esc(s.id) + '">' + inner + '</button>';
+  }).join('');
+}
+function sheetHTML() {
+  const head = (title) => '<div class="sheet-head"><h2>' + title + '</h2><button class="x" data-act="sheet-close" aria-label="Close">' + icon('close', 16) + '</button></div>';
+  if (state.sheet === 'list') {
+    const hid = state.hidden.size;
+    return head(stops().length + ' stops') + '<div class="sheet-body">' + listRows(false) +
+      '<p class="fine"><span class="key"></span>Solid pins are stops you added. <span class="key o"></span>Outlined pins are starter stops and ' +
+      'OpenStreetMap public toilets that no runner has checked yet.</p>' +
+      '<p class="fine">' + (store.ok() ? 'Your stops are saved on this phone only.' : 'This browser is blocking storage, so new stops last until you close the page.') + '</p>' +
+      (hid ? '<p class="fine"><button data-act="unhide">Show ' + hid + ' hidden starter stop' + (hid > 1 ? 's' : '') + '</button></p>' : '') +
+      '<p class="fine">Runz ' + VERSION + '. Map data from OpenStreetMap, served by OpenFreeMap.</p></div>';
+  }
+  if (state.sheet === 'help') {
+    return head('Turn on location') + '<div class="sheet-body"><p class="fine" style="margin-top:0">Runz uses your location to show the closest stop.</p>' +
+      '<ol class="steps"><li>Open <b>Settings</b>, then <b>Privacy &amp; Security</b>, then <b>Location Services</b>. Switch it on and set <b>Safari Websites</b> to <b>While Using the App</b>.</li>' +
+      '<li>Open <b>Settings</b>, then <b>Apps</b>, then <b>Safari</b>, then <b>Location</b>. Choose <b>Ask</b> or <b>Allow</b>.</li>' +
+      '<li>Come back here and try again.</li></ol>' +
+      '<p class="fine">On other phones, allow Location for this site in the browser’s site settings. If you are looking at a preview of this file, location only works on the live link.</p>' +
+      '<button class="primary" data-act="locate">Try again</button></div>';
+  }
+  if (state.sheet === 'form') {
+    const d = state.draft, chip = (group, key, text, on, ic) => '<button type="button" class="chip" data-act="chip" data-group="' + group + '" data-key="' + key +
+      '" aria-pressed="' + on + '">' + (ic || '') + text + '</button>';
+    return '<div class="sheet-head"><button class="link" data-act="form-cancel">Cancel</button><h2 style="text-align:center">' + (d.id ? 'Edit stop' : 'New stop') + '</h2>' +
+      '<button class="link save" id="f-save" data-act="form-save"' + (String(d.name || '').trim() ? '' : ' disabled') + '>Save</button></div>' +
+      '<div class="sheet-body">' +
+      '<label class="field" style="margin-top:6px"><span>Name</span><input id="f-name" type="text" maxlength="60" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Pier 64 restrooms" value="' + esc(d.name || '') + '"></label>' +
+      '<label class="field"><span>Notes</span><textarea id="f-notes" maxlength="240" placeholder="Hours, door codes, anything a runner should know">' + esc(d.notes || '') + '</textarea></label>' +
+      '<div class="field"><span>Type</span><div class="chips">' + Object.keys(KINDS).map((k) => chip('kind', k, KINDS[k].chip || KINDS[k].label, d.kind === k, glyph(k, 16))).join('') + '</div></div>' +
+      '<div class="field"><span>Access</span><div class="chips">' + Object.keys(ACCESS).map((k) => chip('access', k, ACCESS[k], d.access === k)).join('') + '</div></div>' +
+      '<div class="field"><span>Pin</span><div class="where">' + d.lat.toFixed(5) + ', ' + d.lng.toFixed(5) +
+      '<button type="button" class="btn" data-act="form-move">Move pin</button></div></div></div>';
+  }
+  return '';
+}
+function renderSheet() {
+  const el = $('sheet'), open = !!state.sheet;
+  el.hidden = !open; $('scrim').hidden = !open;
+  el.className = state.sheet === 'form' ? 'is-form' : '';
+  el.innerHTML = open ? sheetHTML() : '';
+  if (open) el.setAttribute('aria-label', state.sheet === 'list' ? 'All stops' : state.sheet === 'help' ? 'Turn on location' : 'Stop details');
+}
+function openSheet(name) { state.sheet = name; renderSheet(); }
+function closeSheet() { state.sheet = null; renderSheet(); }
+
+let toastTimer = 0;
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+function noMap() {
+  listOnly = true;
+  document.body.classList.add('nomap');
+  $('dock').hidden = true; $('top').hidden = true;
+  const el = $('nomap');
+  el.hidden = false;
+  el.innerHTML = '<div><h1><i></i>Runz</h1><p>The map didn’t load. Check your connection and try again. Until then, here are the stops with directions. ' +
+    'If you are looking at a preview of this file, open the live link instead.</p>' +
+    '<button class="primary" data-act="reload">Try again</button>' +
+    (state.loc.status === 'on' ? '' : '<button class="btn" style="width:100%;margin-bottom:14px" data-act="locate">' +
+      (state.loc.status === 'denied' ? 'Location is off for this page' : state.loc.status === 'locating' ? 'Finding you' : 'Sort by distance from me') + '</button>') +
+    listRows(true) + '</div>';
+}
+
+/* ================================================================
+   7. Actions and start-up
+   ================================================================ */
+function select(id, opt) {
+  const s = getStop(id);
+  state.sel = s ? s.id : null; state.armed = null;
+  if (s) state.follow = false;
+  syncPins(); renderDock();
+  if (!s || !map) return;
+  const lift = Math.round($('dock').offsetHeight / 2) - 30;
+  if (opt && opt.fit && state.loc.status === 'on') {
+    const b = new maplibregl.LngLatBounds([s.lng, s.lat], [s.lng, s.lat]).extend([state.loc.lng, state.loc.lat]);
+    map.fitBounds(b, { padding: { top: 150, bottom: $('dock').offsetHeight + 50, left: 60, right: 60 }, maxZoom: 16.5, duration: 700 });
+  } else map.easeTo({ center: [s.lng, s.lat], zoom: Math.max(map.getZoom(), 14.2), offset: [0, -lift], duration: 500 });
+}
+
+function beginPlace(draft, backToForm) {
+  if (!map) return;
+  state.draft = draft; state.placeBack = !!backToForm; state.mode = 'place'; state.sel = null; state.follow = false;
+  state.sheet = null; renderSheet();
+  document.body.classList.add('placing');
+  // An instant cut, not an animation: "Drop a stop" and "Set location" share a screen position, and a quick
+  // double tap must read the final spot rather than somewhere mid-flight.
+  const zoom = Math.max(map.getZoom(), 16.5);
+  map.stop();
+  if (draft.lat != null) map.jumpTo({ center: [draft.lng, draft.lat], zoom: zoom });
+  else if (state.loc.status === 'on') map.jumpTo({ center: [state.loc.lng, state.loc.lat], zoom: zoom });
+  else if (map.getZoom() < 15) map.jumpTo({ zoom: 15 });
+  syncPins(); renderDock(); renderTop();
+}
+function openForm(draft) {
+  state.draft = draft; state.mode = 'form';
+  document.body.classList.remove('placing');
+  renderDock(); renderTop(); openSheet('form');
+  const name = $('f-name');
+  if (name && !draft.name) { try { name.focus({ preventScroll: true }); } catch (e) {} }
+}
+function endDraft() {
+  state.draft = null; state.mode = 'browse'; state.placeBack = false;
+  document.body.classList.remove('placing');
+  closeSheet(); renderTop(); renderDock();
+}
+function arm(act, run) {
+  if (state.armed !== act) {
+    state.armed = act; renderDock();
+    setTimeout(function () { if (state.armed === act) { state.armed = null; renderDock(); } }, 3500);
+    return;
+  }
+  state.armed = null; run();
+}
+
+const actions = {
+  locate: function () { if (state.sheet === 'help') closeSheet(); startLocation(); },
+  help: function () { openSheet('help'); },
+  nearest: function () { const n = nearest(); if (n) select(n.stop.id, { fit: true }); },
+  close: function () { select(null); },
+  recenter: function () {
+    if (state.loc.status === 'on') { if (state.sel) select(null); flyToMe(false); renderDock(); }
+    else if (state.loc.status === 'denied') openSheet('help');
+    else startLocation();
+  },
+  add: function () { beginPlace({ name: '', notes: '', kind: 'park', access: 'free' }, false); },
+  list: function () { openSheet('list'); },
+  pick: function (el) { closeSheet(); select(el.dataset.id); },
+  'sheet-close': closeSheet,
+  unhide: function () { state.hidden.clear(); persist(); syncPins(); renderDock(); renderSheet(); },
+  edit: function () { const s = getStop(state.sel); if (s && s.src === 'mine') openForm({ id: s.id, name: s.name, notes: s.notes, kind: s.kind, access: s.access, lat: s.lat, lng: s.lng }); },
+  adopt: function () {
+    const s = getStop(state.sel);
+    if (s) openForm({ name: s.name === 'Public toilet' ? '' : s.name, notes: '', kind: 'public', access: 'free', lat: s.lat, lng: s.lng });
+  },
+  delete: function () {
+    arm('delete', function () {
+      state.mine = state.mine.filter((s) => s.id !== state.sel);
+      persist(); select(null); toast('Stop deleted');
+    });
+  },
+  hide: function () {
+    arm('hide', function () { state.hidden.add(state.sel); persist(); select(null); toast('Stop hidden'); });
+  },
+  'place-ok': function () { const c = map.getCenter(); state.draft.lat = c.lat; state.draft.lng = c.lng; openForm(state.draft); },
+  'place-cancel': function () { if (state.placeBack) openForm(state.draft); else endDraft(); },
+  'form-cancel': endDraft,
+  'form-move': function () { beginPlace(state.draft, true); },
+  'form-save': function () {
+    const d = state.draft, name = String(d.name || '').trim();
+    if (!name) return;
+    let s;
+    if (d.id) {
+      const i = state.mine.findIndex((x) => x.id === d.id);
+      if (i < 0) return endDraft();
+      s = makeStop(Object.assign({}, d, { name: name, createdAt: state.mine[i].createdAt }), 'mine');
+      state.mine[i] = s;
+    } else {
+      s = makeStop(Object.assign({}, d, { name: name, id: 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), createdAt: Date.now() }), 'mine');
+      state.mine.push(s);
+    }
+    const kept = persist();
+    endDraft(); select(s.id);
+    toast(kept ? 'Stop saved' : 'Stop saved until you close this page');
+  },
+  chip: function (el) {
+    state.draft[el.dataset.group] = el.dataset.key;
+    el.parentNode.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c === el)));
+  },
+  'retry-map': function () { retryBasemap(); toast('Trying again. Street maps do not load offline or in a file preview.'); },
+  reload: function () { location.reload(); }
+};
+
+document.addEventListener('click', function (e) {
+  const el = e.target.closest && e.target.closest('[data-act]');
+  if (el && actions[el.dataset.act]) { e.preventDefault(); actions[el.dataset.act](el); }
+  else if (e.target.id === 'scrim' && state.sheet !== 'form') closeSheet();
+});
+$('sheet').addEventListener('input', function (e) {
+  if (!state.draft) return;
+  if (e.target.id === 'f-name') { state.draft.name = e.target.value; $('f-save').disabled = !e.target.value.trim(); }
+  if (e.target.id === 'f-notes') state.draft.notes = e.target.value;
+});
+$('sheet').addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'f-name') { e.preventDefault(); e.target.blur(); } });
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Escape') return;
+  if (state.sheet === 'form') endDraft(); else if (state.sheet) closeSheet();
+  else if (state.mode === 'place') actions['place-cancel'](); else if (state.sel) select(null);
+});
+document.addEventListener('gesturestart', (e) => e.preventDefault());   // stop Safari zooming the whole page
+
+// Keep sheets above the on-screen keyboard.
+const vv = window.visualViewport;
+function fitViewport() {
+  const r = document.documentElement.style;
+  r.setProperty('--vvh', (vv ? vv.height : window.innerHeight) + 'px');
+  r.setProperty('--vvt', (vv ? vv.offsetTop : 0) + 'px');
+}
+if (vv) { vv.addEventListener('resize', fitViewport); vv.addEventListener('scroll', fitViewport); }
+window.addEventListener('resize', fitViewport);
+fitViewport();
+
+// Coming back to the app after the phone was locked: pick the GPS watch up again.
+document.addEventListener('visibilitychange', function () { if (!document.hidden && state.wantLoc && state.loc.status !== 'denied') startLocation(); });
+
+renderTop(); renderDock();
+loadMapLibrary(0);
+if (state.wantLoc) startLocation();
+else if (navigator.permissions && navigator.permissions.query) {
+  navigator.permissions.query({ name: 'geolocation' }).then(function (p) { if (p.state === 'granted' && state.loc.status === 'idle') startLocation(); }).catch(function () {});
+}
+})();
+</script>
+</body>
+</html>
