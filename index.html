@@ -15,7 +15,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23C7FF2E'/%3E%3Cpath d='M90 30c24 31 47 57 47 86a47 47 0 0 1-94 0c0-29 23-55 47-86z' fill='%230B0C0E'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0BAMAAADP4xsBAAAAMFBMVEXH/y4LDA4YHRAmLxLB9y0QEg81QhWJryNCUxe77ytkgB2x4ipTaRqhzid2lyCVviUQlLK3AAAACXBIWXMAAAsTAAALEwEAmpwYAAADpElEQVRo3u2azWsTQRTAF11t0jQJk5IYg00bqIcSDxZEKDm41K9exEY8CCWSYntRkYoi4ikBwZMQW7wnJ6+hUs+pB88VjAdP1ZM3U/APcJO0Znfd3Zl5895BmN+thf4os/M+5s0Yhkaj0Wg0Go1G89+T2CdTdytU5uj8ZINIHWGsRqRuMZajMSeZTY9Evd1XFynM5mpfnbEI1BNsQIdA/X2ozuOb4+WhOr2Hrt5ihyygq+tH6iy2eZz9pYmsPhipT+GaY4WROtVGVV9jDi6gqned6jOo5YW5wCw2Xbe6glle3GrEYhNhHmqY5cVNDrW8uMEqNpv/qovYmWlEhmRTY27trp+6QrGpEbd2hPlSwyu3XvJ45dYLQvm9zAJYwM3UqFl7jAWygR/kWMFeD1ZnCYIcJ9h3wtQrVOuhmP5C10NtRbbD1UWq9VDaI2OMAzxqFnnqObwmAa1pCMqnCJk1wrhUgerHfDXwhGDO89UpiyIUVQJyU0Q9R7P1wNsvVhZRp9vwSQIPyKThrZh6hWqpQYsdLYipUw2V8344TfyEesQsRQKBppFVUbV0XY8xYfaovqL8d1wUV8/CB0I8prE6dvUeviCulqw0SSZBjyKjQvLqcRn1eSn1Gxn1aZoMIp9FWjLqHE1ykk5QZllGnbZo8l6fNlXEyMVMQk69TxWMcuEYkVPLDItOyqmrVClELokQqo85BnpPr3MPHjMS6hOu6dUWT70MU28InKeXYQtiN6JRzAVxfEZLoAYDd0hbIMVWYSHTE2hKqrAcsi9QzjqwZrIjcGJqwsY3MwKJUGaYEx/92ZT7R+UO21Ebc/zxllRtdGy3QbO4g3jkaLkXMoHYhxx4Qm0Xr3e/6mm7lsLUt6ETrcFJ2awjlUZ3Hh3E2ngZa0ZpFryN6Fe00Zbju6WGEfEM65j02fG3peGvvq37q6cUJpOTh+2i+QTlNszVUJZCL/F6KpOFVC/kHJJReVphh7IVfHqaNtTGwJeC1R2lZxs2r4MWBPKkw3OF+ajh/xnzqk9CbO78uuK3+dYUH7KEjBXaREN36Nh9gmaAKHKXNLhPshDe9vizZgDv/bkndfgbgPc8dQl8UcX7tzMKDxeWwtUvFe4bzdCRS84yVG7oQ0IypXhH/yFY/cBQfOf5I8h81zJUn9sFtHtZhKd3Sd8dmEF5+RSvU5lt90ev+Rzai1LzuauZTL+yDDxu/hzJ7/82cLnx4tO9s7cuPnz3xdBoNBqNRow/fziKRQKdQMgAAAAASUVORK5CYII=">
 <!--
-  Runz 1.0 - a bathroom finder for runners. One file, no build step.
+  Runz 1.1 - a bathroom finder for runners. One file, no build step.
   Host it on any static host over HTTPS (GPS needs HTTPS) and it runs.
 
   Where things live in this file:
@@ -23,6 +23,7 @@
     2. Config and starter data   <- edit SEEDS to change the built-in stops
     3. Map style                 <- colours of the basemap
     4. Storage, geo maths
+    4b. Shared stops           <- the list everyone sees, the passcode, syncing
     5. Map, pins, location
     6. Screens (dock, card, sheets)
     7. Actions and start-up
@@ -191,6 +192,9 @@ textarea{resize:none;height:88px}
 .fine .key{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;margin-right:5px;background:var(--hivis)}
 .fine .key.o{background:none;box-shadow:inset 0 0 0 2px var(--hivis)}
 .fine button{color:var(--chalk);font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:6px 0}
+.fine b{color:var(--chalk);font-weight:700}
+.fine.err{color:var(--warn);margin-top:10px}
+.fine.err:empty{display:none}
 .steps{margin:6px 0 0 20px;font-size:15px;line-height:1.5}
 .steps li{margin-top:10px;padding-left:2px}
 .steps b{font-weight:700}
@@ -199,6 +203,9 @@ textarea{resize:none;height:88px}
 #toast{position:absolute;left:50%;top:calc(var(--sat) + 100px);z-index:12;padding:11px 16px;border-radius:20px;
   width:max-content;max-width:min(calc(100vw - 32px),420px);text-align:center;font:700 14px/1.3 var(--round);background:#22262B;border:1px solid var(--line);opacity:0;transform:translate(-50%,-8px);transition:opacity .2s,transform .2s;pointer-events:none}
 #toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.has-act.show{pointer-events:auto}
+#toast.has-act{display:flex;align-items:center;gap:14px;text-align:left}
+#toast button{flex:none;color:var(--hivis);font:800 14px/1 var(--round);padding:9px 2px;text-decoration:underline;text-underline-offset:3px}
 
 /* ---------- No-map fallback: the stops as a plain list ---------- */
 #nomap{position:absolute;inset:0;z-index:20;background:var(--night);overflow-y:auto;-webkit-overflow-scrolling:touch;
@@ -235,8 +242,13 @@ noscript{position:fixed;inset:0;display:grid;place-items:center;padding:30px;tex
 /* ================================================================
    2. Config and starter data
    ================================================================ */
-const VERSION = '1.0';
+const VERSION = '1.1';
 const STORE_KEY = 'runz:v1';
+// Shared stops live in a small hosted database (Supabase). Both values are meant to be public: this key can
+// only read stops and call the passcode-checked functions, and the passcode itself is never in this file.
+// With url left empty, Runz keeps every stop on the phone, as version 1.0 did.
+const SHARED = { url: 'https://vgchjbhfcykltbstobfk.supabase.co', key: 'sb_publishable_uqc_dAalzPzvhiZRVMdHng_b5GteQXC' };
+const SHARED_ON = /^https?:\/\//.test(SHARED.url);
 // MapLibre GL JS, pinned. The checksums make the browser refuse the files if a CDN ever serves anything
 // different, so change them together with the version number.
 const MAP_LIB = ['https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl',
@@ -417,9 +429,14 @@ const store = (function () {
   try { localStorage.setItem(STORE_KEY + ':probe', '1'); localStorage.removeItem(STORE_KEY + ':probe'); } catch (e) { ok = false; }
   return {
     ok: () => ok,
-    load: function () {
+    load: function (key) {
       if (!ok) return {};
-      try { const d = JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); return d && typeof d === 'object' ? d : {}; } catch (e) { return {}; }
+      try { const d = JSON.parse(localStorage.getItem(key || STORE_KEY) || '{}'); return d && typeof d === 'object' ? d : {}; } catch (e) { return {}; }
+    },
+    // The phone's copy of the shared list. It can always be fetched again, so a failed write is not a problem.
+    cache: function (data) {
+      if (!ok) return;
+      try { localStorage.setItem(STORE_KEY + ':shared', JSON.stringify(data)); } catch (e) { try { localStorage.removeItem(STORE_KEY + ':shared'); } catch (e2) {} }
     },
     save: function (data) {
       if (!ok) return false;
@@ -469,7 +486,8 @@ function directionsURL(s) {
                  : 'https://www.google.com/maps/dir/?api=1&destination=' + ll + '&travelmode=walking';
 }
 
-// Every stop, whatever its source, has the same shape. src is 'seed', 'mine' or 'osm'.
+// Every stop, whatever its source, has the same shape. src is 'seed' (built in), 'shared' (everyone sees it),
+// 'mine' (kept on this phone only) or 'osm' (a public toilet read from the map).
 function makeStop(o, src) {
   if (!o || typeof o !== 'object') return null;
   const lat = Number(o.lat), lng = Number(o.lng);
@@ -482,9 +500,17 @@ function makeStop(o, src) {
     access: ACCESS[o.access] ? o.access : 'free',
     createdAt: Number(o.createdAt) || 0
   };
+  if (src === 'shared') {
+    s.by = String(o.by || '').trim().slice(0, 20); s.editedBy = String(o.editedBy || '').trim().slice(0, 20);
+    s.updatedAt = Number(o.updatedAt) || s.createdAt;
+    s.starter = !!o.starter;       // came with the app and no runner has checked it yet
+    s.pending = !!o.pending;       // changed on this phone, not on the server yet
+  }
   s.west = westOfHudson(s);
   return s;
 }
+// Solid pins are stops a runner stands behind. Starter stops and map toilets stay outlined.
+const solid = (s) => s.src === 'mine' || (s.src === 'shared' && !s.starter);
 
 const saved = store.load();
 const seeds = SEEDS.map((r) => makeStop({ id: r[0], name: r[1], notes: r[2], lat: r[3], lng: r[4], kind: r[5], access: r[6] }, 'seed'));
@@ -492,6 +518,17 @@ const state = {
   mine: (Array.isArray(saved.stops) ? saved.stops : []).map((o) => makeStop(o, 'mine')).filter(Boolean),
   hidden: new Set(Array.isArray(saved.hidden) ? saved.hidden : []),
   osm: new Map(),            // public toilets read from the map tiles this session
+  shared: new Map(),         // the stops everyone sees, by id: this phone's copy first, then the server's
+  synced: false,             // this phone has received the shared list at least once
+  syncAt: 0,                 // when it last did
+  net: 'idle',               // idle | busy | ok | off
+  outbox: [],                // changes made here that the server does not have yet
+  pass: null,                // { code, nick } once the runner passcode has been checked
+  nick: typeof saved.nick === 'string' ? saved.nick.slice(0, 20) : '',
+  device: /^[a-z0-9]{8,40}$/.test(saved.device || '') ? saved.device : '',
+  after: null,               // what to carry on with once the passcode sheet succeeds
+  passDraft: null, passMsg: '', passBusy: false,
+  lastRemoved: null,
   sel: null,                 // id of the open stop
   mode: 'browse',            // browse | place | form
   draft: null, placeBack: false,
@@ -505,17 +542,24 @@ const state = {
   view: Array.isArray(saved.view) && saved.view.length === 3 && saved.view.every((n) => typeof n === 'number' && isFinite(n)) &&
     Math.abs(saved.view[1]) <= 85 ? saved.view : null      // [lng, lat, zoom] the map was last left at
 };
-const stops = () => seeds.filter((s) => !state.hidden.has(s.id)).concat(state.mine);
+// Until this phone has the shared list, the built-in starter stops stand in for it.
+function stops() {
+  const live = Array.from(state.shared.values());
+  const base = SHARED_ON && state.synced ? live : seeds.filter((s) => !state.hidden.has(s.id) && !state.shared.has(s.id)).concat(live);
+  return base.concat(state.mine);
+}
 function getStop(id) {
   if (!id) return null;
   if (id.indexOf('osm:') === 0) return state.osm.get(id) || null;
   return stops().find((s) => s.id === id) || null;
 }
 function persist() {
-  return store.save({
+  const d = {
     v: 1, loc: state.wantLoc, view: state.view, hidden: Array.from(state.hidden),
     stops: state.mine.map((s) => ({ id: s.id, name: s.name, notes: s.notes, lat: s.lat, lng: s.lng, kind: s.kind, access: s.access, createdAt: s.createdAt }))
-  });
+  };
+  if (SHARED_ON) { d.device = state.device; d.pass = state.pass; d.nick = state.nick; d.outbox = state.outbox; }
+  return store.save(d);
 }
 function nearest() {
   if (state.loc.status !== 'on') return null;
@@ -529,6 +573,201 @@ function nearest() {
   stops().forEach(look);
   state.osm.forEach(look);
   return best || far;
+}
+
+/* ================================================================
+   4b. Shared stops: the list everyone sees
+   ================================================================
+   Reading is open to anyone with the link. A change (add, edit, remove) is sent to a database function
+   together with the runner passcode; the server checks the passcode, so it never has to be in this file.
+   A change shows on this phone at once and waits in the outbox until the server has it, which is what
+   lets Runz work with no signal mid-run. */
+const PAGE = 1000;                      // Supabase hands back at most 1,000 rows per request by default
+const plain = (s) => ({ id: s.id, name: s.name, notes: s.notes, lat: s.lat, lng: s.lng, kind: s.kind, access: s.access,
+  createdAt: s.createdAt, updatedAt: s.updatedAt, by: s.by, editedBy: s.editedBy, starter: s.starter });
+const fromRow = (r) => makeStop({ id: r.id, name: r.name, notes: r.notes, lat: r.lat, lng: r.lng, kind: r.kind, access: r.access,
+  createdAt: Date.parse(r.created_at) || 0, updatedAt: Date.parse(r.updated_at) || 0, by: r.added_by, editedBy: r.edited_by, starter: r.starter }, 'shared');
+function newId(n) {
+  const abc = 'abcdefghijklmnopqrstuvwxyz0123456789', buf = new Uint8Array(n);
+  if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(buf); else for (let i = 0; i < n; i++) buf[i] = Math.random() * 256;
+  let out = '';
+  for (let i = 0; i < n; i++) out += abc[buf[i] % 36];
+  return out;
+}
+function validOp(op) {
+  if (!op || typeof op !== 'object') return false;
+  if (op.t === 'save') return !!makeStop(op.stop, 'shared');
+  return (op.t === 'remove' || op.t === 'restore') && typeof op.id === 'string';
+}
+function applyOp(op) {
+  if (op.t === 'remove') { state.shared.delete(op.id); return; }
+  if (op.t === 'restore') {
+    const back = op.was && makeStop(Object.assign({}, op.was, { pending: true }), 'shared');
+    if (back) state.shared.set(back.id, back);
+    return;
+  }
+  const cur = state.shared.get(op.stop.id);
+  const s = makeStop(Object.assign({}, op.stop, cur
+    ? { createdAt: cur.createdAt, by: cur.by, editedBy: op.who, updatedAt: op.at, starter: false, pending: true }
+    : { by: op.who, editedBy: '', updatedAt: op.stop.createdAt, starter: false, pending: true }), 'shared');
+  if (s) state.shared.set(s.id, s);
+}
+function applyOutbox() { state.outbox.forEach(applyOp); }
+function persistShared() {
+  store.cache({ at: state.syncAt, stops: Array.from(state.shared.values()).filter((s) => !s.pending).map(plain) });
+}
+
+if (SHARED_ON) {
+  const cache = store.load(STORE_KEY + ':shared');
+  (Array.isArray(cache.stops) ? cache.stops : []).forEach(function (o) { const s = makeStop(o, 'shared'); if (s) state.shared.set(s.id, s); });
+  state.syncAt = Number(cache.at) || 0; state.synced = state.syncAt > 0;
+  state.outbox = (Array.isArray(saved.outbox) ? saved.outbox : []).filter(validOp);
+  if (saved.pass && typeof saved.pass.code === 'string' && typeof saved.pass.nick === 'string') state.pass = { code: saved.pass.code, nick: saved.pass.nick };
+  if (!state.device) state.device = newId(16);
+  applyOutbox();
+}
+
+function api(path, body) {
+  const headers = { apikey: SHARED.key, Accept: 'application/json' };
+  if (SHARED.key.indexOf('eyJ') === 0) headers.Authorization = 'Bearer ' + SHARED.key;     // older style of Supabase key
+  const opt = { headers: headers };
+  if (body) { opt.method = 'POST'; headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+  let timer = 0;
+  if (window.AbortController) { const stop = new AbortController(); opt.signal = stop.signal; timer = setTimeout(function () { stop.abort(); }, 15000); }
+  return fetch(SHARED.url + '/rest/v1/' + path, opt).then(function (r) {
+    clearTimeout(timer);
+    if (!r.ok) throw new Error('http ' + r.status);
+    return r.json();
+  }, function (e) { clearTimeout(timer); throw e; });
+}
+
+const signature = () => (state.synced ? 'y' : 'n') + stops().map((s) => s.id + (s.updatedAt || '') + (s.pending ? 'p' : '') + (s.starter ? 's' : '')).join('|');
+function redraw() {
+  if (state.sel && !getStop(state.sel)) { state.sel = null; state.armed = null; }
+  if (listOnly) return noMap();
+  syncPins(); renderDock();
+  if (state.sheet === 'list') renderSheet();
+}
+
+// Fetch the whole shared list (it is small), then put this phone's unsent changes back on top.
+let pulling = null;
+function pull() {
+  if (!SHARED_ON) return Promise.resolve(false);
+  if (pulling) return pulling;
+  const rows = [];
+  const page = (after) => api('stops?select=id,name,notes,lat,lng,kind,access,starter,added_by,edited_by,created_at,updated_at&order=id&limit=' + PAGE +
+    (after ? '&id=gt.' + after : '')).then(function (part) {
+    if (!Array.isArray(part)) throw new Error('bad list');
+    part.forEach((r) => rows.push(r));
+    return part.length >= PAGE && rows.length < 50000 ? page(part[part.length - 1].id) : rows;
+  });
+  state.net = 'busy';
+  pulling = page('').then(function (all) {
+    pulling = null;
+    const next = new Map(), before = signature();
+    all.forEach(function (r) { const s = fromRow(r); if (s) next.set(s.id, s); });
+    state.shared = next; state.synced = true; state.syncAt = Date.now(); state.net = 'ok';
+    applyOutbox(); persistShared();
+    if (signature() !== before) redraw(); else if (state.sheet === 'list') renderSheet();
+    return true;
+  }, function () { pulling = null; state.net = 'off'; if (state.sheet === 'list') renderSheet(); return false; });
+  return pulling;
+}
+
+// Send waiting changes one at a time, oldest first.
+let flushing = false, retryTimer = 0;
+function retryLater(ms) { clearTimeout(retryTimer); retryTimer = setTimeout(flush, ms); }
+function flush() {
+  if (!SHARED_ON || flushing || !state.outbox.length || !state.pass) return;
+  const op = state.outbox[0];
+  const body = { p_code: state.pass.code, p_nick: state.pass.nick, p_device: state.device };
+  if (op.t === 'save') {
+    const s = op.stop;
+    body.p_stop = { id: s.id, name: s.name, notes: s.notes, lat: s.lat, lng: s.lng, kind: s.kind, access: s.access, created_ms: s.createdAt };
+  } else body.p_id = op.id;
+  flushing = true;
+  api('rpc/runz_' + op.t, body).then(function (r) {
+    flushing = false; state.net = 'ok';
+    const i = state.outbox.indexOf(op), why = r && r.error;
+    if (r && r.ok) {
+      if (i >= 0) state.outbox.splice(i, 1);
+      if (r.stop) { const s = fromRow(r.stop); if (s) state.shared.set(s.id, s); }
+      applyOutbox(); persist(); persistShared(); redraw();
+      if (op.say) toast(op.say);
+      return flush();
+    }
+    if (why === 'passcode') {
+      state.pass = null; persist();
+      return openPass(flush, 'The passcode has changed. Enter the new one to finish saving.');
+    }
+    if (why === 'slow') { toast('Too many changes in a short time. Runz will try again in a few minutes.'); return retryLater(180000); }
+    if (i >= 0) state.outbox.splice(i, 1);
+    persist();
+    toast(why === 'gone' ? 'Someone removed that stop before your change arrived.'
+      : why === 'closed' ? 'Editing is switched off right now.' : 'That change could not be saved.');
+    pull().then(function () { redraw(); flush(); });
+  }, function () {
+    flushing = false; state.net = 'off';
+    if (op.say && !op.told) { op.told = true; persist(); toast('No connection. Runz will share this when you’re back online.'); }
+    retryLater(30000);
+  });
+}
+function queue(op) {
+  op.at = Date.now(); op.who = state.pass ? state.pass.nick : '';
+  state.outbox.push(op); applyOp(op);
+  persist(); redraw(); flush();
+}
+
+function needPass(fn) { if (!SHARED_ON || state.pass) fn(); else openPass(fn); }
+function openPass(next, msg) {
+  // Never pull a sheet out from under someone who is placing or typing a stop: say it and ask later.
+  if (state.mode !== 'browse' || (state.sheet && state.sheet !== 'list')) { if (msg) toast(msg); return; }
+  state.passDraft = { code: '', nick: state.nick };
+  state.passMsg = msg || ''; state.passBusy = false;
+  openSheet('pass');
+  state.after = next || null;
+  passReady();
+  const el = $('p-code');
+  if (el) { try { el.focus({ preventScroll: true }); } catch (e) {} }
+}
+function passReady() {
+  const d = state.passDraft, b = $('p-go');
+  if (b && d) { b.disabled = state.passBusy || !d.code.trim() || d.nick.trim().length < 2; b.textContent = state.passBusy ? 'Checking' : 'Continue'; }
+}
+function passSay(msg) { state.passBusy = false; const el = $('p-err'); if (el) el.textContent = msg; passReady(); }
+
+// Stops that were saved on this phone before sharing existed move up only when the runner says so.
+function shareLocal(ids) {
+  const move = state.mine.filter((s) => ids.indexOf(s.id) >= 0);
+  if (!move.length || !state.pass) return;
+  state.mine = state.mine.filter((s) => ids.indexOf(s.id) < 0);
+  move.forEach(function (s, i) {
+    const id = /^[a-z0-9]{2,40}$/.test(s.id) && !state.shared.has(s.id) ? s.id : 'u' + newId(12);
+    if (state.sel === s.id) state.sel = id;
+    state.outbox.push({ t: 'save', at: Date.now(), who: state.pass.nick,
+      say: i < move.length - 1 ? '' : move.length > 1 ? move.length + ' stops shared with everyone' : 'Stop shared with everyone',
+      stop: { id: id, name: s.name, notes: s.notes, lat: s.lat, lng: s.lng, kind: s.kind, access: s.access, createdAt: s.createdAt || Date.now() } });
+  });
+  applyOutbox(); persist(); redraw(); flush();
+}
+function undoRemove(id) {
+  const i = state.outbox.findIndex((op) => op.t === 'remove' && op.id === id);
+  const was = i >= 0 ? state.outbox[i].was : state.lastRemoved && state.lastRemoved.id === id ? state.lastRemoved : null;
+  if (!was) return;
+  if (i > 0 || (i === 0 && !flushing)) {             // not sent yet: just take the removal back
+    state.outbox.splice(i, 1);
+    const s = makeStop(was, 'shared');
+    if (s) state.shared.set(s.id, s);
+    applyOutbox(); persist(); redraw(); toast('Stop is back');
+  } else queue({ t: 'restore', id: id, was: was, say: 'Stop is back for everyone' });
+  select(id);
+}
+function syncLine() {
+  const n = state.outbox.length;
+  const wait = n ? ' ' + n + (n > 1 ? ' changes are' : ' change is') + ' waiting to sync.' : '';
+  if (!state.synced) return (state.net === 'off' ? 'Can’t reach the shared list yet, so these are the starter stops.' : 'Getting the shared stops.') + wait;
+  if (state.net === 'off') return 'No connection. These are the stops this phone saved ' + ago(state.syncAt) + '.' + wait;
+  return 'Everyone sees these stops. Updated ' + ago(state.syncAt) + '.' + wait;
 }
 
 /* ================================================================
@@ -645,7 +884,7 @@ function syncPins() {
     }
     p.marker.setLngLat([s.lng, s.lat]);
     p.el.setAttribute('aria-label', s.name);
-    p.el.classList.toggle('is-mine', s.src === 'mine');
+    p.el.classList.toggle('is-mine', solid(s));
     p.el.classList.toggle('is-sel', state.sel === s.id);
     if (p.kind !== s.kind) { p.kind = s.kind; p.el.firstChild.innerHTML = glyph(s.kind); }
   });
@@ -788,14 +1027,21 @@ function cardHTML(s) {
   const tags = [];
   if (!osm) tags.push('<span class="tag' + (s.access === 'free' ? ' free' : '') + '">' + ACCESS[s.access] + '</span>');
   if (isAcross(s)) tags.push('<span class="tag warn">Across the Hudson</span>');
-  tags.push('<span class="tag">' + (osm ? 'Not verified by a runner yet' : s.src === 'seed' ? 'Starter stop, not verified'
+  const sh = s.src === 'shared';
+  if (sh && s.pending) tags.push('<span class="tag warn">Waiting to sync</span>');
+  if (s.src === 'mine' && SHARED_ON) tags.push('<span class="tag warn">Only on this phone</span>');
+  tags.push('<span class="tag">' + (osm ? 'Not verified by a runner yet' : s.src === 'seed' || (sh && s.starter) ? 'Starter stop, not verified'
+    : sh && s.editedBy && s.updatedAt > s.createdAt + 1000 ? 'Updated ' + ago(s.updatedAt) + ' by ' + esc(s.editedBy)
+    : sh ? 'Added ' + ago(s.createdAt) + (s.by ? ' by ' + esc(s.by) : '')
     : s.createdAt ? 'Added ' + ago(s.createdAt) : 'Added by you') + '</span>');
+  const edit = '<button class="btn" data-act="edit" aria-label="Edit this stop">' + icon('edit', 18) + '</button>';
   let actions = '<a class="btn go" href="' + directionsURL(s) + '" target="_blank" rel="noopener">' + icon('go', 18) + 'Directions</a>';
-  if (s.src === 'mine') actions += '<button class="btn" data-act="edit" aria-label="Edit this stop">' + icon('edit', 18) + '</button>' + armButton('delete', 'trash', 'Delete');
-  else if (s.src === 'seed') actions += armButton('hide', 'hide', 'Hide');
-  else actions += '<button class="btn" data-act="adopt">' + icon('plus', 18) + 'Save as mine</button>';
+  if (sh) actions += edit + armButton('remove', 'trash', 'Remove');
+  else if (s.src === 'mine') actions += edit + armButton('delete', 'trash', 'Delete') + (SHARED_ON ? '<button class="btn" data-act="share">Share</button>' : '');
+  else if (s.src === 'seed') actions += SHARED_ON ? '' : armButton('hide', 'hide', 'Hide');
+  else actions += '<button class="btn" data-act="adopt">' + icon('plus', 18) + (SHARED_ON ? 'Add to Runz' : 'Save as mine') + '</button>';
   return '<article class="card glass">' +
-    '<div class="card-top"><span class="badge' + (s.src === 'mine' ? '' : ' hollow') + '">' + glyph(s.kind, 14) + '</span>' +
+    '<div class="card-top"><span class="badge' + (solid(s) ? '' : ' hollow') + '">' + glyph(s.kind, 14) + '</span>' +
     '<span>' + (osm ? 'From OpenStreetMap' : KINDS[s.kind].label) + '</span>' +
     (state.loc.status === 'on' ? '<span class="d" id="card-d">' + distText(miles(state.loc, s)) + '</span>' : '') +
     '<button class="x" data-act="close" aria-label="Close">' + icon('close', 16) + '</button></div>' +
@@ -838,7 +1084,7 @@ function listRows(asLinks) {
     const s = r.s;
     const kind = KINDS[s.kind].label;
     const sub = (r.far ? 'Across the Hudson, ' + kind.toLowerCase() : kind) + (s.access === 'free' ? '' : ', ' + ACCESS[s.access].toLowerCase());
-    const inner = '<span class="badge' + (s.src === 'mine' ? '' : ' hollow') + '">' + glyph(s.kind, 18) + '</span>' +
+    const inner = '<span class="badge' + (solid(s) ? '' : ' hollow') + '">' + glyph(s.kind, 18) + '</span>' +
       '<span class="what"><b>' + esc(s.name) + '</b><span>' + esc(sub) + '</span></span>' + (on ? '<span class="d">' + distText(r.d) + '</span>' : '');
     return asLinks ? '<a class="row" href="' + directionsURL(s) + '" target="_blank" rel="noopener">' + inner + '</a>'
                    : '<button class="row" data-act="pick" data-id="' + esc(s.id) + '">' + inner + '</button>';
@@ -847,7 +1093,15 @@ function listRows(asLinks) {
 function sheetHTML() {
   const head = (title) => '<div class="sheet-head"><h2>' + title + '</h2><button class="x" data-act="sheet-close" aria-label="Close">' + icon('close', 16) + '</button></div>';
   if (state.sheet === 'list') {
-    const hid = state.hidden.size;
+    const hid = state.hidden.size, own = state.mine.length;
+    if (SHARED_ON) return head(stops().length + ' stops') + '<div class="sheet-body">' + listRows(false) +
+      '<p class="fine"><span class="key"></span>Solid pins are stops a runner added or checked. <span style="white-space:nowrap"><span class="key o"></span>Outlined</span> pins are starter stops and ' +
+      'OpenStreetMap public toilets that no runner has checked yet.</p>' +
+      '<p class="fine" id="sync-line">' + syncLine() + '</p>' +
+      (state.pass ? '<p class="fine">Adding stops as <b>' + esc(state.pass.nick) + '</b>. <button data-act="pass-forget">Sign out</button></p>'
+        : '<p class="fine"><button data-act="pass-open">Enter the runner passcode</button> to add or fix a stop.</p>') +
+      (own ? '<p class="fine">' + own + (own > 1 ? ' stops are' : ' stop is') + ' only on this phone. <button data-act="share-all">Share ' + (own > 1 ? 'them' : 'it') + ' with everyone</button></p>' : '') +
+      '<p class="fine">Runz ' + VERSION + '. Map data from OpenStreetMap, served by OpenFreeMap.</p></div>';
     return head(stops().length + ' stops') + '<div class="sheet-body">' + listRows(false) +
       '<p class="fine"><span class="key"></span>Solid pins are stops you added. <span class="key o"></span>Outlined pins are starter stops and ' +
       'OpenStreetMap public toilets that no runner has checked yet.</p>' +
@@ -862,6 +1116,15 @@ function sheetHTML() {
       '<li>Come back here and try again.</li></ol>' +
       '<p class="fine">On other phones, allow Location for this site in the browser’s site settings. If you are looking at a preview of this file, location only works on the live link.</p>' +
       '<button class="primary" data-act="locate">Try again</button></div>';
+  }
+  if (state.sheet === 'pass') {
+    const d = state.passDraft;
+    return '<div class="sheet-head"><button class="link" data-act="pass-cancel">Cancel</button><h2 style="text-align:center">Runner passcode</h2>' +
+      '<button class="link save" id="p-go" data-act="pass-go" disabled>Continue</button></div>' +
+      '<div class="sheet-body"><p class="fine" style="margin-top:6px">Everyone can see the stops. Adding or changing one needs the runner passcode.</p>' +
+      '<label class="field"><span>Passcode</span><input id="p-code" type="text" maxlength="40" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" value="' + esc(d.code) + '"></label>' +
+      '<p class="fine err" id="p-err" role="alert">' + esc(state.passMsg) + '</p>' +
+      '<label class="field"><span>Your name</span><input id="p-nick" type="text" maxlength="20" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Shown on stops you add" value="' + esc(d.nick) + '"></label></div>';
   }
   if (state.sheet === 'form') {
     const d = state.draft, chip = (group, key, text, on, ic) => '<button type="button" class="chip" data-act="chip" data-group="' + group + '" data-key="' + key +
@@ -880,20 +1143,30 @@ function sheetHTML() {
 }
 function renderSheet() {
   const el = $('sheet'), open = !!state.sheet;
+  const body = el.querySelector('.sheet-body'), was = el.dataset.sheet === state.sheet && body ? body.scrollTop : 0;
   el.hidden = !open; $('scrim').hidden = !open;
-  el.className = state.sheet === 'form' ? 'is-form' : '';
+  el.className = state.sheet === 'form' || state.sheet === 'pass' ? 'is-form' : '';
   el.innerHTML = open ? sheetHTML() : '';
-  if (open) el.setAttribute('aria-label', state.sheet === 'list' ? 'All stops' : state.sheet === 'help' ? 'Turn on location' : 'Stop details');
+  el.dataset.sheet = state.sheet || '';
+  if (open) el.setAttribute('aria-label', state.sheet === 'list' ? 'All stops' : state.sheet === 'help' ? 'Turn on location' : state.sheet === 'pass' ? 'Runner passcode' : 'Stop details');
+  if (was) { const now = el.querySelector('.sheet-body'); if (now) now.scrollTop = was; }   // a refresh keeps your place in the list
 }
 function openSheet(name) { state.sheet = name; renderSheet(); }
-function closeSheet() { state.sheet = null; renderSheet(); }
+function closeSheet() { state.sheet = null; state.after = null; renderSheet(); }
 
 let toastTimer = 0;
-function toast(msg) {
+function toast(msg, undoId) {
   const el = $('toast');
-  el.textContent = msg; el.classList.add('show');
+  el.textContent = msg;
+  el.classList.toggle('has-act', !!undoId);
+  if (undoId) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.act = 'undo'; b.dataset.id = undoId; b.textContent = 'Undo';
+    el.appendChild(b);
+  }
+  el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+  toastTimer = setTimeout(() => el.classList.remove('show'), undoId ? 7000 : msg.length > 44 ? 4200 : 2400);
 }
 
 function noMap() {
@@ -971,15 +1244,57 @@ const actions = {
     else if (state.loc.status === 'denied') openSheet('help');
     else startLocation();
   },
-  add: function () { beginPlace({ name: '', notes: '', kind: 'park', access: 'free' }, false); },
+  add: function () { needPass(function () { beginPlace({ name: '', notes: '', kind: 'park', access: 'free' }, false); }); },
   list: function () { openSheet('list'); },
   pick: function (el) { closeSheet(); select(el.dataset.id); },
   'sheet-close': closeSheet,
   unhide: function () { state.hidden.clear(); persist(); syncPins(); renderDock(); renderSheet(); },
-  edit: function () { const s = getStop(state.sel); if (s && s.src === 'mine') openForm({ id: s.id, name: s.name, notes: s.notes, kind: s.kind, access: s.access, lat: s.lat, lng: s.lng }); },
+  edit: function () {
+    const s = getStop(state.sel);
+    if (!s || (s.src !== 'mine' && s.src !== 'shared')) return;
+    const go = function () { openForm({ id: s.id, name: s.name, notes: s.notes, kind: s.kind, access: s.access, lat: s.lat, lng: s.lng }); };
+    if (s.src === 'mine') go(); else needPass(go);
+  },
   adopt: function () {
     const s = getStop(state.sel);
-    if (s) openForm({ name: s.name === 'Public toilet' ? '' : s.name, notes: '', kind: 'public', access: 'free', lat: s.lat, lng: s.lng });
+    if (s) needPass(function () { openForm({ name: s.name === 'Public toilet' ? '' : s.name, notes: '', kind: 'public', access: 'free', lat: s.lat, lng: s.lng }); });
+  },
+  remove: function () {
+    needPass(function () {
+      arm('remove', function () {
+        const s = getStop(state.sel);
+        if (!s || s.src !== 'shared') return;
+        state.lastRemoved = plain(s);
+        queue({ t: 'remove', id: s.id, was: state.lastRemoved });
+        select(null); toast('Stop removed for everyone', s.id);
+      });
+    });
+  },
+  undo: function (el) { $('toast').classList.remove('show'); undoRemove(el.dataset.id); },
+  share: function () { const id = state.sel; needPass(function () { shareLocal([id]); }); },
+  'share-all': function () { needPass(function () { closeSheet(); shareLocal(state.mine.map((s) => s.id)); }); },
+  'pass-open': function () { openPass(null); },
+  'pass-cancel': closeSheet,
+  'pass-forget': function () { state.pass = null; persist(); renderSheet(); toast('Signed out. You can still see every stop.'); },
+  'pass-go': function () {
+    const d = state.passDraft;
+    if (!d || state.passBusy) return;
+    const code = d.code.trim(), nick = d.nick.trim().slice(0, 20);
+    if (!code || nick.length < 2) return;
+    state.passBusy = true; passSay(''); state.passBusy = true; passReady();
+    api('rpc/runz_check', { p_code: code }).then(function (r) {
+      if (state.sheet !== 'pass') { state.passBusy = false; return; }
+      if (!(r && r.ok)) return passSay(r && r.error === 'closed' ? 'Editing is switched off right now.' : 'That passcode didn’t match. Check it and try again.');
+      state.passBusy = false;
+      state.pass = { code: code, nick: nick }; state.nick = nick;
+      persist();
+      const next = state.after;
+      closeSheet();
+      if (next) next(); else toast('You’re in. Stops you add show up for everyone.');
+      flush();
+    }, function () {
+      if (state.sheet === 'pass') passSay('Can’t check the passcode right now. Try again when you have signal.'); else state.passBusy = false;
+    });
   },
   delete: function () {
     arm('delete', function () {
@@ -998,6 +1313,19 @@ const actions = {
     const d = state.draft, name = String(d.name || '').trim();
     if (!name) return;
     let s;
+    if (SHARED_ON && !(d.id && state.mine.some((x) => x.id === d.id))) {
+      // A shared stop: it shows here straight away and goes to everyone as soon as the server has it.
+      const old = d.id ? state.shared.get(d.id) : null;
+      if (d.id && !old) { endDraft(); toast('That stop is no longer on the map.'); return; }
+      const id = old ? old.id : 'u' + newId(12);
+      endDraft();
+      queue({ t: 'save', say: old ? 'Stop updated for everyone' : 'Stop shared with everyone',
+        stop: { id: id, name: name.slice(0, 60), notes: String(d.notes || '').trim().slice(0, 240), lat: d.lat, lng: d.lng, kind: d.kind, access: d.access,
+          createdAt: old ? old.createdAt : Date.now() } });
+      select(id);
+      if (!state.pass) openPass(flush, 'Enter the passcode to finish saving.');
+      return;
+    }
     if (d.id) {
       const i = state.mine.findIndex((x) => x.id === d.id);
       if (i < 0) return endDraft();
@@ -1022,14 +1350,24 @@ const actions = {
 document.addEventListener('click', function (e) {
   const el = e.target.closest && e.target.closest('[data-act]');
   if (el && actions[el.dataset.act]) { e.preventDefault(); actions[el.dataset.act](el); }
-  else if (e.target.id === 'scrim' && state.sheet !== 'form') closeSheet();
+  else if (e.target.id === 'scrim' && state.sheet !== 'form' && state.sheet !== 'pass') closeSheet();
 });
 $('sheet').addEventListener('input', function (e) {
+  if (state.sheet === 'pass' && state.passDraft) {
+    if (e.target.id === 'p-code') state.passDraft.code = e.target.value;
+    if (e.target.id === 'p-nick') state.passDraft.nick = e.target.value;
+    return passReady();
+  }
   if (!state.draft) return;
   if (e.target.id === 'f-name') { state.draft.name = e.target.value; $('f-save').disabled = !e.target.value.trim(); }
   if (e.target.id === 'f-notes') state.draft.notes = e.target.value;
 });
-$('sheet').addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'f-name') { e.preventDefault(); e.target.blur(); } });
+$('sheet').addEventListener('keydown', function (e) {
+  if (e.key !== 'Enter') return;
+  if (e.target.id === 'f-name') { e.preventDefault(); e.target.blur(); }
+  if (e.target.id === 'p-code') { e.preventDefault(); const n = $('p-nick'); if (n) n.focus(); }
+  if (e.target.id === 'p-nick') { e.preventDefault(); e.target.blur(); actions['pass-go'](); }
+});
 document.addEventListener('keydown', function (e) {
   if (e.key !== 'Escape') return;
   if (state.sheet === 'form') endDraft(); else if (state.sheet) closeSheet();
@@ -1049,10 +1387,19 @@ window.addEventListener('resize', fitViewport);
 fitViewport();
 
 // Coming back to the app after the phone was locked: pick the GPS watch up again.
-document.addEventListener('visibilitychange', function () { if (!document.hidden && state.wantLoc && state.loc.status !== 'denied') startLocation(); });
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden) return;
+  if (state.wantLoc && state.loc.status !== 'denied') startLocation();
+  if (SHARED_ON) { if (Date.now() - state.syncAt > 60000) pull(); flush(); }      // and pick up what other runners added
+});
 
 renderTop(); renderDock();
 loadMapLibrary(0);
+if (SHARED_ON) {
+  pull().then(flush);
+  window.addEventListener('online', function () { pull(); flush(); });
+  setInterval(function () { if (!document.hidden) { pull(); flush(); } }, 300000);
+}
 if (state.wantLoc) startLocation();
 else if (navigator.permissions && navigator.permissions.query) {
   navigator.permissions.query({ name: 'geolocation' }).then(function (p) { if (p.state === 'granted' && state.loc.status === 'idle') startLocation(); }).catch(function () {});
