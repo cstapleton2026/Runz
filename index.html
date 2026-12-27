@@ -104,7 +104,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 #aim{position:absolute;left:50%;top:50%;z-index:4;pointer-events:none;transform:translate(-50%,-100%);
   filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
 #aim::after{content:"";position:absolute;left:50%;bottom:-4px;width:10px;height:5px;margin-left:-5px;border-radius:50%;background:rgba(0,0,0,.55)}
-body:not(.placing) #aim,body:not(.placing) #hint{display:none}
+body:not(.placing) #aim,body:not(.placing):not(.building) #hint,#hint:empty{display:none}
+#hint{pointer-events:none}
 
 /* ---------- Dock: the answer strip or a stop card, above the action bar ---------- */
 #dock{position:absolute;left:0;right:0;bottom:0;z-index:6;max-width:540px;margin:0 auto;pointer-events:none;
@@ -157,6 +158,81 @@ body:not(.placing) #aim,body:not(.placing) #hint{display:none}
   display:inline-flex;align-items:center;justify-content:center;gap:7px;background:rgba(255,255,255,.09);transition:transform .12s,background .15s}
 .btn.go{flex:1;background:var(--hivis);color:var(--ink)}
 .btn.is-armed{background:var(--danger);color:var(--ink)}
+
+/* ---------- Runz + menu ---------- */
+.brand .plus{display:grid;place-items:center;width:20px;height:20px;margin-right:-4px;color:var(--hivis);transition:transform .18s}
+.brand[aria-expanded=true] .plus{transform:rotate(45deg)}
+.brand:disabled{cursor:default}
+.brand:disabled .plus{display:none}
+#menu{position:absolute;top:44px;left:0;width:240px;padding:6px;border-radius:22px;animation:drop .16s ease-out}
+@keyframes drop{from{transform:translateY(-6px);opacity:0}}
+#menu button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px;border-radius:16px}
+#menu button:active{background:rgba(255,255,255,.08)}
+#menu .badge{width:34px;height:34px}
+#menu b{display:block;font:700 16px/1.2 var(--round)}
+#menu small{display:block;font:500 12.5px/1.3 var(--text);color:var(--smoke);margin-top:1px}
+.sw{height:36px;padding:0 7px 0 13px;border-radius:18px;display:flex;align-items:center;gap:9px;font:700 13.5px/1 var(--round);white-space:nowrap}
+.sw i{width:36px;height:22px;border-radius:11px;background:rgba(255,255,255,.18);position:relative;flex:none;transition:background .15s}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--chalk);transition:transform .15s}
+.sw[aria-checked=true] i{background:var(--hivis)}
+.sw[aria-checked=true] i::after{transform:translateX(14px);background:var(--ink)}
+
+/* ---------- A run on the map ---------- */
+.rmile,.rpt.lock,.rend{pointer-events:none}
+.rmile{z-index:1}
+.rmile b{display:block;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--ink);color:var(--hivis);
+  font:800 11px/20px var(--round);text-align:center;box-shadow:0 0 0 1.5px rgba(199,255,46,.7)}
+.rpt,.rmid{width:36px;height:36px;display:grid;place-items:center;z-index:2;cursor:grab;touch-action:none}
+.rpt i{width:15px;height:15px;border-radius:50%;background:var(--chalk);box-shadow:0 0 0 3px var(--ink),0 2px 8px rgba(0,0,0,.6)}
+.rpt.lock i{width:9px;height:9px;background:var(--hivis);box-shadow:0 0 0 2px var(--ink)}
+.rmid i{width:11px;height:11px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px var(--hivis)}
+.rend{width:44px;height:44px;display:grid;place-items:center;z-index:3}
+.rend.live,button.rend{pointer-events:auto;cursor:pointer;touch-action:none}
+.rend i{width:20px;height:20px;border-radius:50%;background:var(--ink);box-shadow:inset 0 0 0 5px var(--chalk),0 2px 8px rgba(0,0,0,.6)}
+.rend.start i{box-shadow:inset 0 0 0 5px var(--hivis),0 2px 8px rgba(0,0,0,.6)}
+.rend b{position:absolute;left:50%;bottom:36px;transform:translateX(-50%);white-space:nowrap;padding:5px 9px;border-radius:999px;
+  background:var(--ink);color:var(--chalk);font:800 11.5px/1 var(--round);box-shadow:0 0 0 1px var(--line)}
+.rend.start b{color:var(--hivis)}
+.pin.on-run{z-index:3}
+#map .pin.on-run:not(.is-sel) .pin-dot{box-shadow:inset 0 0 0 2.5px var(--hivis),0 0 0 3px rgba(255,255,255,.92),0 0 18px rgba(199,255,46,.55)}
+#map .pin.is-mine.on-run:not(.is-sel) .pin-dot{box-shadow:0 0 0 3px rgba(255,255,255,.92),0 0 18px rgba(199,255,46,.55)}
+.pin-mi{position:absolute;left:50%;top:100%;transform:translate(-50%,-6px);white-space:nowrap;padding:3px 7px;border-radius:999px;
+  background:var(--ink);color:var(--hivis);font:800 10.5px/1.2 var(--round);box-shadow:0 0 0 1px rgba(199,255,46,.55);pointer-events:none}
+#map[data-z=far] .pin-mi{display:none}
+
+/* ---------- Build Runz and My Runz ---------- */
+.bcard{padding:14px;animation:none}
+.bstats{display:grid;grid-template-columns:1fr 1fr 1.2fr}
+.bstats>*{min-width:0;text-align:left;padding-left:12px;border-left:1px solid var(--line)}
+.bstats>*:first-child{padding-left:2px;border-left:0}
+.bstats b{display:block;font:800 25px/1 var(--round);letter-spacing:-.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bstats>*:first-child b{color:var(--hivis)}
+.bstats small{display:flex;align-items:center;gap:4px;font:600 12px/1.2 var(--text);color:var(--smoke);margin-top:5px;white-space:nowrap}
+.sheet-body .bstats{margin-top:20px}
+.btools{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.tool{height:58px;border-radius:16px;background:rgba(255,255,255,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  font:700 12px/1 var(--round);white-space:nowrap;transition:transform .12s}
+.tool:active{transform:scale(.97)}
+@media (max-width:350px){.tool{font-size:11px}.btools{gap:6px}}
+.tool:disabled,.primary:disabled{opacity:.36}
+.primary:disabled{box-shadow:none}
+.ghost.is-armed{background:var(--danger);color:var(--ink);border-color:transparent}
+.pace{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:5px;border-radius:29px;background:rgba(255,255,255,.05);
+  font:700 15px/1 var(--round);font-variant-numeric:tabular-nums}
+.pace .btn{height:44px}
+.sub{font:700 13px/1.2 var(--text);color:var(--smoke);margin:24px 0 2px}
+.sub:first-child{margin-top:6px}
+.fine.tight{margin-top:6px}
+.fine a{color:var(--chalk);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.turn{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:15px;color:rgba(245,246,242,.86)}
+.turn input[type=text]{width:88px;flex:none;text-align:center}
+.turn .btn{margin-left:auto}
+.bands{margin:12px 0 6px}
+.bands .chip{height:38px;padding:0 13px;font-size:14px}
+#sum-live .what b{white-space:normal}
+.hill{margin-top:16px}
+.hill svg{width:100%;height:76px;border-radius:14px;background:rgba(255,255,255,.04)}
+.hill figcaption{display:flex;justify-content:space-between;gap:8px;font:600 12px/1.3 var(--text);color:var(--smoke);margin-top:7px}
 
 /* ---------- Sheets ---------- */
 #scrim{position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:8;cursor:pointer}
@@ -223,10 +299,12 @@ noscript{position:fixed;inset:0;display:grid;place-items:center;padding:30px;tex
   <div id="map" role="application" aria-label="Map of bathroom stops"></div>
   <div id="aim" aria-hidden="true"><svg width="46" height="58" viewBox="0 0 46 58"><path d="M23 1.5C11 1.5 2 10.4 2 22c0 14.5 17 31.5 21 34.5C27 53.5 44 36.5 44 22 44 10.4 35 1.5 23 1.5z" fill="#C7FF2E" stroke="#0B0C0E" stroke-width="2"/><circle cx="23" cy="22" r="7.5" fill="#0B0C0E"/></svg></div>
   <header id="top">
-    <div class="brand glass"><i></i>Runz</div>
+    <button id="brand" class="brand glass" data-act="menu" aria-haspopup="menu" aria-expanded="false" aria-controls="menu" aria-label="Runz menu"><i></i>Runz<span class="plus" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></button>
+    <button id="follow" class="sw glass" role="switch" aria-checked="true" data-act="b-mode" hidden>Follow paths<i></i></button>
     <button id="notice" class="notice glass" data-act="retry-map" hidden></button>
+    <div id="menu" class="glass" role="menu" aria-label="Runz" hidden></div>
   </header>
-  <div id="hint">Drag the map to line up the pin</div>
+  <div id="hint" role="status"></div>
   <div id="dock"><div id="slot"></div><div id="bar"></div></div>
   <div id="scrim" hidden></div>
   <section id="sheet" role="dialog" aria-modal="true" hidden></section>
@@ -242,7 +320,7 @@ noscript{position:fixed;inset:0;display:grid;place-items:center;padding:30px;tex
 /* ================================================================
    2. Config and starter data
    ================================================================ */
-const VERSION = '1.2';
+const VERSION = '1.3';
 const STORE_KEY = 'runz:v1';
 // Shared stops live in a small hosted database (Supabase). Both values are meant to be public: this key can
 // only read stops and call the passcode-checked functions, and the passcode itself is never in this file.
@@ -314,7 +392,16 @@ const ICON = {
   trash: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
   hide: '<path d="M3 3l18 18M10.6 6.2A9.6 9.6 0 0 1 12 6c5 0 8.5 4 9.5 6a13 13 0 0 1-2.7 3.5M6.5 7.6A13 13 0 0 0 2.5 12c1 2 4.5 6 9.5 6 1.3 0 2.5-.3 3.6-.7M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
   chev: '<path d="m9 6 6 6-6 6"/>',
-  warn: '<path d="M12 4 2.5 20h19zM12 10v4.5M12 17.5h.01"/>'
+  warn: '<path d="M12 4 2.5 20h19zM12 10v4.5M12 17.5h.01"/>',
+  minus: '<path d="M5 12h14"/>',
+  undo: '<path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  route: '<circle cx="6" cy="19" r="2.6"/><circle cx="18" cy="5" r="2.6"/><path d="M8.6 19h8.9a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7h8.9"/>',
+  list: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5.5 15H5a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 5 3.5h8.5A1.5 1.5 0 0 1 15 5v.5"/>',
+  swap: '<path d="M7 4 3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7"/>',
+  loop: '<path d="M20 12a8 8 0 1 1-2.5-5.8M20 3.5v4.7h-4.7"/>',
+  outback: '<path d="M4 7.5h12.5a4 4 0 0 1 0 8H8M11.5 12 8 15.5l3.5 3.5"/>',
+  bolt: '<path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/>'
 };
 const icon = (name, size) => '<svg viewBox="0 0 24 24" width="' + (size || 20) + '" height="' + (size || 20) +
   '" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[name] + '</svg>';
@@ -443,6 +530,11 @@ const store = (function () {
     save: function (data) {
       if (!ok) return false;
       try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); return true; } catch (e) { ok = false; return false; }
+    },
+    // Saved runs have a key of their own. A full phone must not stop stops from being saved, so a failure here stays local.
+    put: function (key, data) {
+      if (!ok) return false;
+      try { localStorage.setItem(key, JSON.stringify(data)); return true; } catch (e) { return false; }
     }
   };
 })();
@@ -532,9 +624,17 @@ const state = {
   passDraft: null, passMsg: '', passBusy: false,
   lastRemoved: null,
   sel: null,                 // id of the open stop
-  mode: 'browse',            // browse | place | form
+  mode: 'browse',            // browse | place | form | build (drawing a run) | run (a saved run is open)
   draft: null, placeBack: false,
-  sheet: null,               // null | list | help | form
+  sheet: null,               // null | list | help | form | pass | runs | short | sum
+  menu: false,               // the Runz + menu is open
+  runs: [],                  // saved runs, newest first (filled in section 8)
+  build: null,               // the run being drawn
+  run: null, rv: null,       // the saved run that is open: its id, and its line ready to draw
+  rq: '', rf: 'all',         // My Runz: the search text and the distance filter
+  sumName: '',               // the name field on the summary sheet
+  pace: typeof saved.pace === 'number' && saved.pace >= 240 && saved.pace <= 1200 ? Math.round(saved.pace) : 540,   // seconds per mile
+  paceOpen: false,
   armed: null,               // 'delete' or 'hide' while waiting for the confirming second tap
   loc: { status: 'idle' },   // idle | locating | on | denied | error
   wantLoc: !!saved.loc,      // the runner turned location on before, so start it without asking
@@ -557,7 +657,7 @@ function getStop(id) {
 }
 function persist() {
   const d = {
-    v: 1, loc: state.wantLoc, view: state.view, hidden: Array.from(state.hidden),
+    v: 1, loc: state.wantLoc, view: state.view, pace: state.pace, hidden: Array.from(state.hidden),
     stops: state.mine.map((s) => ({ id: s.id, name: s.name, notes: s.notes, lat: s.lat, lng: s.lng, kind: s.kind, access: s.access, createdAt: s.createdAt }))
   };
   if (SHARED_ON) { d.device = state.device; d.pass = state.pass; d.nick = state.nick; d.outbox = state.outbox; }
@@ -647,7 +747,7 @@ const signature = () => (state.synced ? 'y' : 'n') + stops().map((s) => s.id + (
 function redraw() {
   if (state.sel && !getStop(state.sel)) { state.sel = null; state.armed = null; }
   if (listOnly) return noMap();
-  syncPins(); renderDock();
+  syncPins(); refreshRun(); renderDock();
   if (state.sheet === 'list') renderSheet();
 }
 
@@ -815,6 +915,8 @@ function startMap() {
   map.addControl(new maplibregl.AttributionControl({ compact: true }), 'top-right');
 
   map.on('click', function (e) {
+    if (state.menu) return;                    // this tap only closes the menu
+    if (state.mode === 'build') return mapTap(e);
     if (state.mode !== 'browse') return;
     const hit = toiletAt(e.point, e.lngLat);
     if (hit) select(hit); else if (state.sel) select(null);
@@ -835,6 +937,7 @@ function startMap() {
     if (e.dataType === 'source' && e.sourceId === 'omt' && e.sourceDataType === 'metadata') setBasemap('ok');
   });
   map.on('error', function () { if (state.basemap === 'loading') setBasemap('off'); });
+  map.on('style.load', drawRun);               // a reloaded street map starts without the run line: draw it again
   setTimeout(function () { if (state.basemap === 'loading') setBasemap('off'); }, 10000);
   window.addEventListener('online', retryBasemap);
 
@@ -880,7 +983,14 @@ function syncPins() {
       const el = document.createElement('button');
       el.type = 'button'; el.className = 'pin';
       el.innerHTML = '<span class="pin-dot"></span>';
-      el.addEventListener('click', function (e) { e.stopPropagation(); if (state.mode === 'browse') select(s.id); });
+      el.addEventListener('click', function (e) {
+        e.stopPropagation();
+        const now = getStop(s.id) || s;
+        if (state.menu) { state.menu = false; renderTop(); }
+        else if (state.mode === 'browse') select(s.id);
+        else if (state.mode === 'build') buildTap([now.lng, now.lat]);      // run past this bathroom
+        else if (state.mode === 'run') toast(now.name + (onRun.has(s.id) ? ': ' + onRun.get(s.id).where.toLowerCase() : ''));
+      });
       p = { el: el, marker: new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([s.lng, s.lat]).addTo(map) };
       pins.set(s.id, p);
     }
@@ -891,6 +1001,7 @@ function syncPins() {
     if (p.kind !== s.kind) { p.kind = s.kind; p.el.firstChild.innerHTML = glyph(s.kind); }
   });
   pins.forEach(function (p, id) { if (!want.has(id)) { p.marker.remove(); pins.delete(id); } });
+  nearCount.clear(); tagPins();
   // A public toilet has no pin of its own (it is a dot drawn by the map), so the open one gets a ring.
   const s = getStop(state.sel);
   if (ring) { ring.remove(); ring = null; }
@@ -950,7 +1061,7 @@ function onPosition(pos) {
   if (!state.wantLoc) { state.wantLoc = true; persist(); }
   syncMe();
   if (listOnly) { if (first) noMap(); return; }
-  if (first) { if (state.sheet === 'help') closeSheet(); if (state.mode === 'browse' && !state.sel) flyToMe(true); renderDock(); }
+  if (first) { if (state.sheet === 'help') closeSheet(); if (state.mode === 'browse' && !state.sel) flyToMe(true); renderDock(); hereReady(); }
   else {
     if (state.follow && state.mode === 'browse' && !state.sel && map && !map.isMoving()) map.easeTo({ center: [state.loc.lng, state.loc.lat], duration: 600 });
     liveUpdate();
@@ -963,7 +1074,7 @@ function onPositionError(err) {
     if (state.wantLoc) { state.wantLoc = false; persist(); }
     syncMe(); renderDock();
   } else if (state.loc.status !== 'on') { state.loc = { status: 'error' }; renderDock(); }
-  if (listOnly) noMap();
+  if (listOnly) noMap(); else hereFailed();
 }
 function flyToMe(firstFix) {
   if (!map || state.loc.status !== 'on') return;
@@ -991,9 +1102,18 @@ function sizeAccuracy() {
    6. Screens
    ================================================================ */
 function renderTop() {
-  const n = $('notice');
-  n.hidden = !(map && state.basemap === 'off' && state.mode !== 'place');
+  const n = $('notice'), building = state.mode === 'build', canMenu = state.mode === 'browse' || state.mode === 'run';
+  n.hidden = !(map && state.basemap === 'off' && state.mode !== 'place' && !building);
   if (!n.hidden) n.innerHTML = icon('warn', 16) + 'No street map. Retry';
+  if (!canMenu) state.menu = false;
+  $('brand').disabled = !canMenu;
+  $('brand').setAttribute('aria-expanded', String(state.menu));
+  $('menu').hidden = !state.menu;
+  $('menu').innerHTML = state.menu ? menuHTML() : '';
+  $('follow').hidden = !building;
+  if (building) $('follow').setAttribute('aria-checked', String(!state.build.straight));
+  const hint = state.mode === 'place' ? 'Drag the map to line up the pin' : building ? buildHint() : '';
+  if ($('hint').textContent !== hint) $('hint').textContent = hint;
 }
 
 function stripHTML() {
@@ -1051,6 +1171,8 @@ function cardHTML(s) {
     '<div class="tags">' + tags.join('') + '</div><div class="actions">' + actions + '</div></article>';
 }
 function barHTML() {
+  if (state.mode === 'build') return buildBarHTML();
+  if (state.mode === 'run') return runBarHTML();
   if (state.mode === 'place') return '<button class="ghost glass" data-act="place-cancel">Cancel</button>' +
     '<button class="primary" data-act="place-ok">Set location</button>';
   const n = stops().length;
@@ -1060,7 +1182,7 @@ function barHTML() {
 }
 function renderDock() {
   const s = state.mode === 'browse' ? getStop(state.sel) : null;
-  $('slot').innerHTML = state.mode !== 'browse' ? '' : s ? cardHTML(s) : stripHTML();
+  $('slot').innerHTML = state.mode === 'build' ? buildSlotHTML() : state.mode === 'run' ? runCardHTML() : state.mode !== 'browse' ? '' : s ? cardHTML(s) : stripHTML();
   $('bar').innerHTML = barHTML();
   $('dock').hidden = state.mode === 'form' || listOnly;
 }
@@ -1094,6 +1216,7 @@ function listRows(asLinks) {
 }
 function sheetHTML() {
   const head = (title) => '<div class="sheet-head"><h2>' + title + '</h2><button class="x" data-act="sheet-close" aria-label="Close">' + icon('close', 16) + '</button></div>';
+  if (state.sheet === 'runs' || state.sheet === 'short' || state.sheet === 'sum') return runSheetHTML(head);
   if (state.sheet === 'list') {
     const hid = state.hidden.size, own = state.mine.length;
     if (SHARED_ON) return head(stops().length + ' stops') + '<div class="sheet-body">' + listRows(false) +
@@ -1147,10 +1270,10 @@ function renderSheet() {
   const el = $('sheet'), open = !!state.sheet;
   const body = el.querySelector('.sheet-body'), was = el.dataset.sheet === state.sheet && body ? body.scrollTop : 0;
   el.hidden = !open; $('scrim').hidden = !open;
-  el.className = state.sheet === 'form' || state.sheet === 'pass' ? 'is-form' : '';
+  el.className = state.sheet && state.sheet !== 'list' && state.sheet !== 'help' ? 'is-form' : '';     // sheets with a text field stand clear of the keyboard
   el.innerHTML = open ? sheetHTML() : '';
   el.dataset.sheet = state.sheet || '';
-  if (open) el.setAttribute('aria-label', state.sheet === 'list' ? 'All stops' : state.sheet === 'help' ? 'Turn on location' : state.sheet === 'pass' ? 'Runner passcode' : 'Stop details');
+  if (open) el.setAttribute('aria-label', ({ list: 'All stops', help: 'Turn on location', pass: 'Runner passcode', runs: 'My Runz', short: 'Shortcuts', sum: 'Run summary' })[state.sheet] || 'Stop details');
   if (was) { const now = el.querySelector('.sheet-body'); if (now) now.scrollTop = was; }   // a refresh keeps your place in the list
 }
 function openSheet(name) { state.sheet = name; renderSheet(); }
@@ -1227,10 +1350,12 @@ function endDraft() {
   document.body.classList.remove('placing');
   closeSheet(); renderTop(); renderDock();
 }
+let armTimer = 0;
 function arm(act, run) {
+  clearTimeout(armTimer);
   if (state.armed !== act) {
     state.armed = act; renderDock();
-    setTimeout(function () { if (state.armed === act) { state.armed = null; renderDock(); } }, 3500);
+    armTimer = setTimeout(function () { if (state.armed === act) { state.armed = null; renderDock(); } }, 3500);
     return;
   }
   state.armed = null; run();
@@ -1349,12 +1474,949 @@ const actions = {
   reload: function () { location.reload(); }
 };
 
+/* ================================================================
+   8. Build Runz: draw a run, see the bathrooms along it, keep it
+   ================================================================
+   A run is a chain of "legs". A leg is the line between two points, with the distance along it and, where
+   known, the height at every vertex. Tapping the map asks a routing service for the walking path to the new
+   point; if none answers, the leg is a straight line and the runner is told. Ready-made loops and saved runs
+   drop in as one fixed leg. Saved runs stay on this phone. */
+const ROUTER = 'https://valhalla1.openstreetmap.de';               // Valhalla, run by FOSSGIS. Fair use: one request a second.
+const ROUTER_2 = 'https://routing.openstreetmap.de/routed-foot';   // OSRM on foot, also FOSSGIS: the stand-in when the first is down
+const NEAR_M = 160.934;                                             // a bathroom within 0.1 mi of the line counts as on the way
+const M_PER_MI = 1609.344;
+const RUNS_KEY = STORE_KEY + ':runs', DRAFT_KEY = STORE_KEY + ':draft';
+// Central Park loops, counter-clockwise, from OpenStreetMap. "mi" is the Central Park Conservancy's measured distance.
+const LOOPS = [
+  { id: 'cp-full', name: 'Full loop', note: 'The whole park drive', mi: 6.02, line: '_jywFjqobMOc@]e@USsCuA{CaB_Au@eAwAMUOm@Ga@A}@B_@Jk@h@uAFUJs@@e@Aa@Ki@Sm@Wg@e@o@s@g@gBy@i@k@SYO]cAkCQ]UWo@i@aBu@y@S_@CY?[FwAr@SFQBk@?i@KgB{AUYo@oAa@mAUi@MQUSSG[EcALa@C}Ak@aB_@kA[}@e@_B_Ag@g@eB_Cw@w@k@e@c@U}Ao@i@[{@k@a@]YYW_@e@qAWwAM_ACa@VuDAu@E_@Ia@O]QWYWc[qScAi@c@M}@EkAHW?i@GcAYWAu@Fi@R[Tk@l@QFKBo@Ci@K[MuAy@yAgAcAgA{CaEq@k@UIYCo@Dk@Ji@?oEk@[Ie@Uo@o@Yc@Yq@e@_BMQMIYKc@?[NOPMTKj@?n@Jp@Rl@n@hAH`@?b@I`@KTSROHU@QASGg@e@mAwAo@k@uA{@c@Q_@M{@Ie@BQHg@f@i@p@S\\c@~@]z@WnAM|@IhAGzAWfB?^Ll@HR^d@f@\\j@JR?TEVK^a@L_@b@mCZe@ZWb@K|@BRA^Il@YVGVCh@@n@TVPh@l@X`@Rb@X|@ZnBJ\\Tj@\\`@TN`A^b@Rb@h@Th@j@`DTx@f@fAd@n@VXlAx@t@b@v@^bC`AdAx@^j@NXj@`BR^TV`@ZVJp@J|BIf@JRHb@\\Zh@JZ|@|DNd@Vl@d@|@b@j@pAnAj@^z@b@r@Rp@Dr@Ad@GdDcAZGf@Ar@Jj@X\\T`Ax@p@p@j@v@Xf@v@hBT\\f@d@d@Rb@HV@|BKX@XDZJZP\\Xn@t@tBrDl@|@v@z@tBpB`@f@\\n@tBlEf@p@ZV\\Rb@Nv@Jd@?rF]^?`@FZH\\N^ZXl@Px@Hz@Jb@JXPVRRdAv@pAv@lCdA~Ab@hAj@d@\\bAbAdB|CrBpCfBjBfAt@bA^NB\\A`@MZO`@Yp@q@hAkB^{@n@aBTu@PaAFe@BcAAu@' },
+  { id: 'cp-514', name: 'Lower 5-mile loop', note: 'Park drive south of 102nd St', mi: 5.14, line: '_t~wFzdlbMb@h@N\\p@lDTx@f@fAd@n@VXlAx@t@b@v@^bC`AdAx@^j@NXj@`BR^TV`@ZVJp@J|BIf@JRHb@\\Zh@JZ|@|DNd@Vl@d@|@b@j@pAnAj@^z@b@r@Rp@Dr@Ad@GdDcAZGf@Ar@Jj@X\\T`Ax@p@p@j@v@Xf@v@hBT\\f@d@d@Rb@HV@|BKX@XDZJZP\\Xn@t@tBrDl@|@v@z@tBpB`@f@\\n@tBlEf@p@ZV\\Rb@Nv@Jd@?rF]^?`@FZH\\N^ZXl@Px@Hz@Jb@JXPVRRdAv@pAv@lCdA~Ab@hAj@d@\\bAbAdB|CrBpCfBjBr@f@t@^f@NZ@TCVK|@i@p@q@hAkBr@aBf@wAZ{AJkAAsAISQ_@QU_@[iCmAiDmBaA}@u@cAMUOm@Ga@A}@B_@Jk@h@uAFUJs@@e@Aa@Ki@Sm@Wg@e@o@s@g@gBy@i@k@SYO]cAkCQ]UWo@i@aBu@y@S_@CY?[FwAr@SFQBk@?i@KgB{AUYo@oAa@mAUi@MQUSSG[EcALa@C}Ak@aB_@kA[}@e@_B_Ag@g@eB_Cw@w@k@e@c@U}Ao@i@[{@k@a@]YYW_@e@qAWwAM_ACa@VuDAu@E_@Ia@O]QWYWoZeSwAu@c@M}@EkAHW?i@GcAYWAu@Fi@R[Tk@l@QFe@@g@EWG[MuAy@yAgAcAgA{CaEq@k@UIYCo@Dk@Ji@?sC]wAW[xBCd@Fr@Rl@lAvBj@xAP`ABv@Ep@G^WbAuBjD' },
+  { id: 'cp-492', name: 'Upper 5-mile loop', note: 'Park drive north of 72nd St', mi: 4.92, line: 'yozwFn`nbMgAj@SFQBk@?i@KgB{AUYo@oAq@kBS]MMQIe@IcALa@C}Ak@aB_@kA[a@SmBgAi@c@i@m@gA_BeAeAaAm@}Ao@i@[{@k@a@]YYW_@Wm@Su@]uBEq@VuDAu@E_@Ia@O]QWYWoZeSgB}@}@KwBHi@GcAYq@?i@H[N[Tk@l@QFKBo@Ci@K[MuAy@yAgAcAgA{CaEq@k@UIYCo@Dk@Ji@?oEk@[Ie@Uo@o@Yc@Yq@e@_BMQMIQIYCQ@QFYXMTKj@?n@Jp@Rl@n@hAH`@?b@I`@KTSROHM@c@EQK_@]kBuB}@m@i@[y@[i@Is@C_@LSP}@fAw@|AUj@Uv@WdBGt@InBWfB?^Ll@HR^d@f@\\j@JR?TEVK^a@L_@b@mCZe@ZWb@K|@BRA^Il@YVGVCh@@n@TVPh@l@X`@Rb@X|@ZnBJ\\Tj@\\`@TN`A^b@Rb@h@Th@j@`DTx@f@fAd@n@VXlAx@t@b@v@^bC`AdAx@^j@NXj@`BR^TV`@ZVJp@J|BIf@JRHb@\\Zh@JZ|@|DNd@Vl@d@|@b@j@`A`Az@l@z@b@r@Rp@Dr@Ad@GdDcAZGf@Ar@Jj@X\\T`Ax@p@p@j@v@Xf@v@hBT\\f@d@d@Rb@HV@|BKX@XDZJZP\\Xn@t@tBrDl@|@v@z@tBpB`@f@\\n@tBlEf@p@ZV\\Rv@Tv@FdG_@^?`@FZH\\N^ZXl@Px@BiATeAPc@V]`AgALSL[Li@F_AAk@IyA?i@f@sD\\kBLw@Ak@I}@@i@Lg@HSRY' },
+  { id: 'cp-404', name: '4-mile loop', note: 'Park drive between 72nd and 102nd St', mi: 4.04, line: 'yozwFn`nbMgAj@SFQBk@?i@KgB{AUYo@oAq@kBS]MMQIe@IcALa@C}Ak@aB_@kA[a@SmBgAi@c@i@m@gA_BeAeAaAm@}Ao@i@[{@k@a@]YYW_@Wm@Su@]uBEq@VuDAu@E_@Ia@O]QWYWc[qScAi@c@M}@EkAHW?i@GcAYWAu@Fi@R[Tk@l@QFe@@g@EWG[MuAy@yAgAcAgA{CaEq@k@UIYCo@Dk@Ji@?sC]wAW[xBCd@Fr@Rl@lAvBj@xAP`ABv@Ep@G^WbAuBjDb@h@N\\p@lDTx@f@fAd@n@VXlAx@t@b@v@^bC`AdAx@^j@NXj@`BR^TV`@ZVJp@J|BIf@JRHb@\\Zh@JZ|@|DNd@b@bA|@rA`A`Az@l@h@Zr@Tp@H`@@b@Ad@GdDcAZGf@Ar@Jj@X\\T`Ax@p@p@j@v@Xf@v@hBT\\f@d@d@Rb@HV@|BKX@XDZJZP\\Xn@t@tBrDl@|@v@z@tBpB`@f@\\n@tBlEf@p@h@b@fA\\v@FdG_@^?`@FZH\\N^ZXl@Px@BiATeAPc@V]`AgALSL[Li@F_AAk@IyA?i@f@sD\\kBLw@Ak@I}@@i@Lg@HSRY' },
+  { id: 'cp-171', name: 'Lower loop', note: 'Park drive south of 72nd St', mi: 1.71, line: '{xzwFteobMHz@Jb@JXPVRRdAv@pAv@lCdA~Ab@hAj@d@\\bAbAdB|C~@rAlAxAlAnAr@f@t@^`@L`@BTCVK|@i@p@q@hAkBr@aBp@qBTqAF{@AsAOc@]e@_@[iCmAiDmBaA}@u@cAMUOm@Ga@A]B_AJk@HUf@uAJs@@e@Aa@Ki@Sm@Wg@Yc@YY{@e@qAm@i@k@SYO]cAkCQ]UWo@i@aBu@_@KYGi@Ck@FOFSXQh@EPAh@H|@@j@Mv@]jBg@rD?h@HxA@j@G~@Mh@MZMRaAfAW\\Qb@UdAChA' },
+  { id: 'cp-bridle', name: 'Bridle path loop', note: 'Dirt path around the Reservoir', mi: 1.66, line: 'ee|wFdwlbMFc@BaAIcAYiA]q@SWaCyAyFyDoL{HeAm@m@O}ADs@AmAUoAe@g@Ak@H]RUXe@|@MbABt@Jz@\\nAJr@Fl@@n@IhAMv@a@|AAx@Dl@Lt@^hAPTv@vBJt@L`DEtBEh@Bv@F|@T`Al@tAT^r@~@j@f@t@d@h@Tl@Ln@F~A?pD[n@SrAqAlAcCj@iBbAgF\\u@`@a@l@[l@O~@OXMh@k@\\i@Zy@Ns@' },
+  { id: 'cp-res', name: 'Reservoir track', note: 'Gravel track at the water', mi: 1.58, line: 'og|wFzxlbMPm@Jq@Bg@Ay@Gg@Oo@Ue@_@c@}WeQWMg@I_ADwBGyA[y@[O?c@B[PQRQ\\Kn@?f@DZVx@Pv@J|@B|@Ar@Cb@O~@_@xACv@@l@Ff@L^Tf@^^T\\N\\Jb@Bv@Ct@Ad@HtAB`ACp@KbA?p@Dd@RlAXr@T^l@l@h@XZHxK~Aj@Ab@YV]n@aAx@qB^wA\\{BJa@To@Zq@V]`@c@l@c@r@Wx@QZQTUHM\\w@' },
+  { id: 'cp-142', name: 'Upper loop', note: 'North of 102nd St, over Harlem Hill', mi: 1.42, line: 'os~wFjhkbMYM[Uk@s@g@cAa@wAKQSQQIYCQ@QFYXMTKj@?n@Jp@Rl@n@hAH`@?b@I`@KTKNWLU@QASGg@e@kBuBgBiAy@[i@Is@C_@Lg@f@i@p@S\\y@jBUv@WdBGt@InBWfB?^DZPd@NRb@b@RJ\\H`@@TEVKPOVg@f@wCZe@JKNKb@K|@BRA^Il@YVGVCh@@n@TVPh@l@X`@Rb@X|@ZnBJ\\^v@RTTN`A^b@RtBkDVcAF_@Dq@Cw@QaAk@yAmAwBSm@Gs@Be@ZyB' }
+];
+
+function meters(a, b) {                       // between two [lng, lat] points
+  const p1 = rad(a[1]), p2 = rad(b[1]);
+  const h = Math.pow(Math.sin((p2 - p1) / 2), 2) + Math.cos(p1) * Math.cos(p2) * Math.pow(Math.sin(rad(b[0] - a[0]) / 2), 2);
+  return 2 * 6371008.8 * Math.asin(Math.sqrt(h));
+}
+function decodeLine(str, digits) {            // encoded polyline -> [[lng, lat], ...]
+  const f = Math.pow(10, digits), out = [];
+  let i = 0, lat = 0, lng = 0;
+  while (i < str.length) {
+    for (let k = 0; k < 2; k++) {
+      let shift = 0, result = 0, c;
+      do { c = str.charCodeAt(i++) - 63; result |= (c & 31) << shift; shift += 5; } while (c >= 32 && i < str.length);
+      const d = result & 1 ? ~(result >> 1) : result >> 1;
+      if (k) lng += d; else lat += d;
+    }
+    out.push([lng / f, lat / f]);
+  }
+  return out;
+}
+function encodeLine(line, digits) {
+  const f = Math.pow(10, digits);
+  let out = '', plat = 0, plng = 0;
+  const put = function (d) {
+    d = d < 0 ? ~(d << 1) : d << 1;
+    while (d >= 32) { out += String.fromCharCode((32 | (d & 31)) + 63); d >>>= 5; }
+    out += String.fromCharCode(d + 63);
+  };
+  line.forEach(function (p) {
+    const lat = Math.round(p[1] * f), lng = Math.round(p[0] * f);
+    put(lat - plat); put(lng - plng); plat = lat; plng = lng;
+  });
+  return out;
+}
+const fmtMi = (m, n) => (m / M_PER_MI).toFixed(n == null ? 2 : n);
+const fmtFt = (m) => Math.round(m * 3.28084).toLocaleString('en-US');
+const fmtPace = (s) => Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
+function fmtDur(sec) {
+  const mnt = Math.max(1, Math.round(sec / 60));
+  return mnt < 60 ? mnt + ' min' : Math.floor(mnt / 60) + 'h ' + ('0' + (mnt % 60)).slice(-2) + 'm';
+}
+const bathText = (n) => n ? n + (n > 1 ? ' bathrooms' : ' bathroom') : 'no bathrooms';
+const upper = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/* ---------- legs ---------- */
+function makeLeg(line, ez, opt) {
+  const cum = [0];
+  for (let i = 1; i < line.length; i++) cum.push(cum[i - 1] + meters(line[i - 1], line[i]));
+  const raw = cum[cum.length - 1];
+  // A ready-made loop carries its measured distance: the drawn line is stretched to match it exactly.
+  const k = opt && opt.d > 0 && raw > 0 ? opt.d / raw : 1;
+  if (k !== 1) for (let i = 0; i < cum.length; i++) cum[i] *= k;
+  return { line: line, cum: cum, d: cum[cum.length - 1], ez: ez && ez.length === line.length ? ez : null,
+    fix: !!(opt && opt.fix), wait: false, tag: (opt && opt.tag) || '' };
+}
+function straightLeg(a, b) {                  // a straight line with a point every 30 m or so, so heights can be read along it
+  const n = Math.max(1, Math.min(400, Math.ceil(meters(a, b) / 30))), line = [];
+  for (let i = 0; i <= n; i++) line.push(i === n ? b : [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]);
+  return makeLeg(line, null);
+}
+function dense(line, step) {                  // the same line with no gap longer than `step` metres, so heights can be read all along it
+  const out = [line[0]];
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1], b = line[i], n = Math.min(60, Math.ceil(meters(a, b) / step));
+    for (let k = 1; k < n; k++) out.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]);
+    out.push(b);
+  }
+  return out;
+}
+function flip(leg) {                          // the same stretch, run the other way
+  const n = leg.line.length, cum = [];
+  for (let i = 0; i < n; i++) cum.push(leg.d - leg.cum[n - 1 - i]);
+  return { line: leg.line.slice().reverse(), cum: cum, d: leg.d, ez: leg.ez ? leg.ez.slice().reverse() : null, fix: leg.fix, wait: false, tag: leg.tag };
+}
+function joinLegs(legs) {                     // several legs as one fixed leg
+  const line = [], cum = [], ez = [], hasZ = legs.every((l) => l.ez);
+  let off = 0;
+  legs.forEach(function (l) {
+    for (let i = line.length ? 1 : 0; i < l.line.length; i++) { line.push(l.line[i]); cum.push(off + l.cum[i]); if (hasZ) ez.push(l.ez[i]); }
+    off += l.d;
+  });
+  return { line: line, cum: cum, d: off, ez: hasZ ? ez : null, fix: true, wait: false, tag: '' };
+}
+function cutLeg(leg, at) {                    // the first `at` metres of a leg
+  let j = 0;
+  while (j < leg.cum.length - 2 && leg.cum[j + 1] < at) j++;
+  const span = leg.cum[j + 1] - leg.cum[j], t = span > 0 ? clamp((at - leg.cum[j]) / span, 0, 1) : 0;
+  const a = leg.line[j], b = leg.line[j + 1], end = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  return { line: leg.line.slice(0, j + 1).concat([end]), cum: leg.cum.slice(0, j + 1).concat([at]), d: at,
+    ez: leg.ez ? leg.ez.slice(0, j + 1).concat([leg.ez[j] + (leg.ez[j + 1] - leg.ez[j]) * t]) : null, fix: true, wait: false, tag: '' };
+}
+function withEnds(leg, start, end) {          // make a found path begin and finish exactly where its neighbours do
+  let line = leg.line, ez = leg.ez;
+  if (start && meters(start, line[0]) > 0.5) { line = [start].concat(line); if (ez) ez = [ez[0]].concat(ez); }
+  if (end && meters(end, line[line.length - 1]) > 0.5) { line = line.concat([end]); if (ez) ez = ez.concat([ez[ez.length - 1]]); }
+  return line === leg.line ? leg : makeLeg(line, ez);
+}
+// The whole run: one line, the distance at every vertex, the height profile and the climb.
+function measure(legs) {
+  const line = [], cum = [], prof = [];
+  let off = 0, holes = false;
+  legs.forEach(function (l) {
+    for (let i = line.length ? 1 : 0; i < l.line.length; i++) { line.push(l.line[i]); cum.push(off + l.cum[i]); }
+    if (l.ez) for (let i = 0; i < l.line.length; i++) prof.push([off + l.cum[i], l.ez[i]]); else holes = true;
+    off += l.d;
+  });
+  let up = 0, ref = prof.length ? prof[0][1] : 0;
+  for (let i = 1; i < prof.length; i++) {     // wobbles under 2 m are noise, not climbing
+    const dz = prof[i][1] - ref;
+    if (dz >= 2) { up += dz; ref = prof[i][1]; } else if (dz <= -2) ref = prof[i][1];
+  }
+  return { line: line, cum: cum, d: off, prof: prof, up: prof.length > 1 ? up : null, part: holes && prof.length > 1 };
+}
+function pointAt(m, at) {
+  let lo = 0, hi = m.cum.length - 1;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (m.cum[mid] <= at) lo = mid; else hi = mid; }
+  const span = m.cum[hi] - m.cum[lo], t = span > 0 ? clamp((at - m.cum[lo]) / span, 0, 1) : 0;
+  return [m.line[lo][0] + (m.line[hi][0] - m.line[lo][0]) * t, m.line[lo][1] + (m.line[hi][1] - m.line[lo][1]) * t];
+}
+// Which stops sit within 0.1 mi of the line, at which mile, and the longest stretch with none.
+function alongRun(m) {
+  const out = { list: [], gap: null };
+  if (m.line.length < 2) return out;
+  const o = m.line[0], kx = 111320 * Math.cos(rad(o[1])), ky = 110540;
+  const X = m.line.map((p) => [(p[0] - o[0]) * kx, (p[1] - o[1]) * ky]);
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  X.forEach(function (p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); });
+  stops().forEach(function (s) {
+    const px = (s.lng - o[0]) * kx, py = (s.lat - o[1]) * ky;
+    if (px < x0 - NEAR_M || px > x1 + NEAR_M || py < y0 - NEAR_M || py > y1 + NEAR_M) return;
+    const passes = [];
+    let best = null;                          // each time the line comes within reach, keep the closest point of that pass
+    for (let i = 0; i < X.length - 1; i++) {
+      const ax = X[i][0], ay = X[i][1], dx = X[i + 1][0] - ax, dy = X[i + 1][1] - ay, L2 = dx * dx + dy * dy;
+      const t = L2 ? clamp(((px - ax) * dx + (py - ay) * dy) / L2, 0, 1) : 0;
+      const d = Math.hypot(px - ax - t * dx, py - ay - t * dy);
+      if (d <= NEAR_M) { if (!best || d < best.off) best = { at: m.cum[i] + t * (m.cum[i + 1] - m.cum[i]), off: d }; }
+      else if (best) { passes.push(best); best = null; }
+    }
+    if (best) passes.push(best);
+    const visits = [];                        // dipping in and out of reach within a third of a mile is one visit, not two
+    passes.forEach(function (q) {
+      const last = visits[visits.length - 1];
+      if (!last || q.at - last.at >= 536) visits.push(q); else if (q.off < last.off) visits[visits.length - 1] = q;
+    });
+    if (visits.length) out.list.push({ stop: s, passes: visits });
+  });
+  out.list.sort((a, b) => a.passes[0].at - b.passes[0].at);
+  const marks = [0, m.d];
+  out.list.forEach((x) => x.passes.forEach((p) => marks.push(p.at)));
+  marks.sort((a, b) => a - b);
+  for (let i = 1; i < marks.length; i++) if (!out.gap || marks[i] - marks[i - 1] > out.gap.len) out.gap = { len: marks[i] - marks[i - 1], from: marks[i - 1], to: marks[i] };
+  return out;
+}
+// Where on the run a bathroom sits: "Mile 2.3", "The start and mile 5.5" for the list, "Start, 5.5 mi" for the pin.
+function whereText(passes, total, short) {
+  const part = passes.slice(0, 3).map((q) => q.at < 80 ? (short ? 'Start' : 'the start') : q.at > total - 80 ? (short ? 'Finish' : 'the finish') : short ? fmtMi(q.at, 1) + ' mi' : 'mile ' + fmtMi(q.at, 1));
+  if (short) return part.join(', ') + (passes.length > 3 ? ', more' : '');
+  return upper(part.length > 1 ? part.slice(0, -1).join(', ') + ' and ' + part[part.length - 1] : part[0]) + (passes.length > 3 ? ', and more' : '');
+}
+
+/* ---------- the routing services ---------- */
+const NO_PATH = { 154: 1, 170: 1, 171: 1, 441: 1, 442: 1, NoRoute: 1, NoSegment: 1 };   // their ways of saying "nothing walkable there"
+let askLine = Promise.resolve(), askAt = 0, lead = 0, leadAt = 0;
+function fail(kind) { const e = new Error(kind); e[kind] = true; return e; }
+function ask(url, wanted) {                   // one request at a time, at least 1.1 s apart
+  const go = function () {
+    return new Promise(function (res) { setTimeout(res, Math.max(0, askAt + 1100 - Date.now())); }).then(function () {
+      if (wanted && !wanted()) throw fail('skip');
+      askAt = Date.now();
+      const opt = {};
+      let timer = 0;
+      if (window.AbortController) { const stop = new AbortController(); opt.signal = stop.signal; timer = setTimeout(function () { stop.abort(); }, 9000); }
+      return fetch(url, opt).then(function (r) {
+        if (r.status === 400) return r.json().then(function (d) { throw fail(d && (NO_PATH[d.error_code] || NO_PATH[d.code]) ? 'nopath' : 'down'); });
+        if (!r.ok) throw fail('down');
+        return r.json();
+      }).then(function (d) { clearTimeout(timer); return d; }, function (e) { clearTimeout(timer); throw e && e.nopath ? e : fail('down'); });
+    });
+  };
+  const p = askLine.then(go, go);
+  askLine = p.then(function () {}, function () {});
+  return p;
+}
+function goodLine(line) {
+  if (line.length < 2 || line.some((p) => !isFinite(p[0]) || !isFinite(p[1]) || Math.abs(p[1]) > 90 || Math.abs(p[0]) > 180)) throw fail('down');
+  return line;
+}
+function cleanHeights(arr) {                  // a list of heights with the odd gap filled; null when it cannot be trusted
+  if (!Array.isArray(arr) || !arr.length) return null;
+  const out = arr.map((v) => typeof v === 'number' && isFinite(v) && v > -430 && v < 9000 ? v : null);
+  const good = out.filter((v) => v !== null);
+  if (good.length < out.length * 0.8 || (good.length >= 10 && good.every((v) => v === 0))) return null;
+  let last = good[0];
+  return out.map(function (v) { if (v !== null) last = v; return last; });
+}
+const sampleAt = function (s, step, d) {
+  const x = Math.min(Math.max(d, 0) / step, s.length - 1), j = Math.floor(x);
+  return s[j] + (j + 1 < s.length ? (s[j + 1] - s[j]) * (x - j) : 0);
+};
+function heightsAlong(line, samples, step) {  // heights arrive every `step` metres along a line: give each vertex its own
+  const s = cleanHeights(samples);
+  if (!s || !(step > 0)) return null;
+  const d = [0];
+  for (let i = 1; i < line.length; i++) d.push(d[i - 1] + meters(line[i - 1], line[i]));
+  const expect = d[d.length - 1] / step + 1;
+  if (Math.abs(s.length - expect) > Math.max(3, expect * 0.2)) return s.length === line.length ? s : null;   // one per vertex is fine too; anything else is not what was asked for
+  return d.map((x) => sampleAt(s, step, x));
+}
+function valhallaLeg(a, b, wanted) {
+  const q = { locations: [{ lon: +a[0].toFixed(6), lat: +a[1].toFixed(6) }, { lon: +b[0].toFixed(6), lat: +b[1].toFixed(6) }],
+    costing: 'pedestrian', units: 'kilometers', directions_type: 'none', elevation_interval: 30 };
+  return ask(ROUTER + '/route?json=' + encodeURIComponent(JSON.stringify(q)), wanted).then(function (r) {
+    const legs = r && r.trip && r.trip.legs;
+    if (!Array.isArray(legs) || !legs.length) throw fail('down');
+    const line = [], ez = [];
+    let hasZ = true;
+    legs.forEach(function (l) {
+      const part = goodLine(decodeLine(String(l.shape || ''), 6));
+      const z = hasZ ? heightsAlong(part, l.elevation, Number(l.elevation_interval) || 30) : null;
+      if (!z) hasZ = false;
+      for (let i = line.length ? 1 : 0; i < part.length; i++) { line.push(part[i]); if (hasZ) ez.push(z[i]); }
+    });
+    return makeLeg(line, hasZ ? ez : null);
+  });
+}
+function osrmLeg(a, b, wanted) {
+  const c = (p) => p[0].toFixed(6) + ',' + p[1].toFixed(6);
+  // "routed-foot" picks the walking data; the word after v1 is ignored by the server, and "driving" is what openstreetmap.org itself sends
+  return ask(ROUTER_2 + '/route/v1/driving/' + c(a) + ';' + c(b) + '?overview=full&geometries=polyline6&steps=false', wanted).then(function (r) {
+    const route = r && r.code === 'Ok' && r.routes && r.routes[0];
+    if (!route) throw fail('down');
+    return makeLeg(goodLine(decodeLine(String(route.geometry || ''), 6)), null);
+  });
+}
+function pathLeg(a, b, wanted) {              // the walking path between two points, as a leg
+  if (lead && Date.now() - leadAt > 180000) lead = 0;       // give the main service another chance every few minutes
+  const routers = [valhallaLeg, osrmLeg], first = lead;
+  return routers[first](a, b, wanted).catch(function (e) {
+    if (e && (e.nopath || e.skip)) throw e;
+    return routers[1 - first](a, b, wanted).then(function (leg) { lead = 1 - first; leadAt = Date.now(); return leg; });
+  });
+}
+// Heights for legs that have none (straight lines, ready-made loops, paths from the stand-in service): one request for the lot.
+function heightsOf(group, wanted) {
+  const all = [];
+  group.forEach(function (l) { l.line.forEach(function (p) { all.push(p); }); });
+  const dist = [0];
+  for (let i = 1; i < all.length; i++) dist.push(dist[i - 1] + meters(all[i - 1], all[i]));
+  const stride = Math.max(1, Math.ceil(all.length / 300)), idx = [];
+  for (let i = 0; i < all.length; i += stride) idx.push(i);
+  if (idx[idx.length - 1] !== all.length - 1) idx.push(all.length - 1);
+  const thin = idx.map((i) => all[i]), tc = [0];
+  for (let j = 1; j < thin.length; j++) tc.push(tc[j - 1] + meters(thin[j - 1], thin[j]));
+  if (!(tc[tc.length - 1] > 1)) return Promise.resolve(null);
+  const q = { encoded_polyline: encodeLine(thin, 6), resample_distance: 30, height_precision: 1 };
+  return ask(ROUTER + '/height?json=' + encodeURIComponent(JSON.stringify(q)), wanted).then(function (r) {
+    const s = cleanHeights(r && r.height), expect = tc[tc.length - 1] / 30 + 1;
+    if (!s) return null;
+    const every30 = Math.abs(s.length - expect) <= Math.max(3, expect * 0.2);
+    if (!every30 && s.length !== thin.length) return null;
+    const z = [];
+    let j = 0;
+    for (let i = 0; i < all.length; i++) {
+      while (j < idx.length - 2 && idx[j + 1] <= i) j++;
+      const span = dist[idx[j + 1]] - dist[idx[j]], t = span > 0 ? clamp((dist[i] - dist[idx[j]]) / span, 0, 1) : 0;
+      z.push(every30 ? sampleAt(s, 30, tc[j] + t * (tc[j + 1] - tc[j])) : s[j] + (s[j + 1] - s[j]) * t);
+    }
+    const out = [];
+    let o = 0;
+    group.forEach(function (l) { out.push(z.slice(o, o + l.line.length)); o += l.line.length; });
+    return out;
+  });
+}
+
+/* ---------- saved runs ---------- */
+function unpack(r) {                          // a saved run -> the points and legs the builder works with
+  const legs = r.legs.map(function (l) {
+    const line = decodeLine(l.l, 5), z = Array.isArray(l.z) && l.z.length === line.length ? l.z.map((v) => v / 10) : null;
+    return makeLeg(line, z, { fix: !!l.f, d: l.d, tag: l.t });
+  });
+  return { pts: r.pts.map((q) => ({ p: [q[0], q[1]], lock: !!q[2] })), legs: legs };
+}
+function validRun(r) {
+  try {
+    if (!r || typeof r.id !== 'string' || typeof r.name !== 'string' || !(r.d > 0) || !Array.isArray(r.legs) || !r.legs.length || !Array.isArray(r.pts)) return false;
+    if (r.pts.length !== r.legs.length + 1 || !r.pts.every((q) => Array.isArray(q) && isFinite(q[0]) && isFinite(q[1]))) return false;
+    if (!r.legs.every((l) => l && typeof l.l === 'string' && typeof l.d === 'number' && l.d >= 0 && goodLine(decodeLine(l.l, 5)))) return false;
+    const d = measure(unpack(r).legs).d;      // a line that goes nowhere is not a run
+    return isFinite(d) && d > 1;
+  } catch (e) { return false; }
+}
+function pack(id, name, pts, legs, shape) {
+  const r = { id: id, name: name, at: Date.now(), d: 0, up: null, shape: shape || '',
+    pts: pts.map((q) => [+q.p[0].toFixed(6), +q.p[1].toFixed(6), q.lock ? 1 : 0]),
+    legs: legs.map((l) => ({ l: encodeLine(l.line, 5), d: Math.round(l.d * 100) / 100, f: l.fix ? 1 : 0, t: l.tag || '', z: l.ez ? l.ez.map((z) => Math.round(z * 10)) : null })) };
+  const m = measure(unpack(r).legs);          // measured from what was saved, so the list, the card and the details always agree
+  r.d = Math.round(m.d * 100) / 100; r.up = m.up == null || m.part ? null : Math.round(m.up * 10) / 10;
+  return r;
+}
+function persistRuns() { return store.put(RUNS_KEY, { v: 1, runs: state.runs }); }
+state.runs = (function () { const d = store.load(RUNS_KEY); return (Array.isArray(d.runs) ? d.runs : []).filter(validRun); })();
+const nearCount = new Map();                  // bathrooms on each saved run, worked out when the list first needs it
+function runNear(r) {
+  const key = r.id + ':' + r.at;
+  if (!nearCount.has(key)) nearCount.set(key, alongRun(measure(unpack(r).legs)).list.length);
+  return nearCount.get(key);
+}
+function savedStarts() {                      // where saved runs begin, most recent first, one per place
+  const out = [];
+  state.runs.forEach(function (r) { const p = r.pts[0]; if (out.length < 3 && !out.some((s) => meters(s.p, p) < 60)) out.push({ p: [p[0], p[1]], name: r.name }); });
+  return out;
+}
+
+/* ---------- the run on the map ---------- */
+let runMarks = [], onRun = new Map(), dragBusy = false, dragAt = 0, draggedAt = 0, zTimer = 0, draftTimer = 0, lastTap = { t: 0, x: 0, y: 0 };
+const view = () => state.mode === 'build' ? state.build : state.mode === 'run' ? state.rv : null;
+function ensureRunLayer() {
+  if (!map) return false;
+  try {
+    const under = map.getLayer('water-name') ? 'water-name' : undefined;      // the line sits under the street names
+    if (!map.getSource('run')) map.addSource('run', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    if (!map.getLayer('run-case')) map.addLayer({ id: 'run-case', type: 'line', source: 'run', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#0B0C0E', 'line-width': 9, 'line-opacity': 0.85 } }, under);
+    if (!map.getLayer('run-line')) map.addLayer({ id: 'run-line', type: 'line', source: 'run', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#C7FF2E', 'line-width': 4.5 } }, under);
+    return true;
+  } catch (e) { return false; }                // the style is still loading; its load event draws the line
+}
+function tagPins() {                          // pins on the run carry their mile mark
+  pins.forEach(function (p, id) {
+    const label = onRun.has(id) ? onRun.get(id).tag : '';
+    let tag = p.el.querySelector('.pin-mi');
+    p.el.classList.toggle('on-run', !!label);
+    if (!label) { if (tag) tag.remove(); return; }
+    if (!tag) { tag = document.createElement('span'); tag.className = 'pin-mi'; p.el.appendChild(tag); }
+    if (tag.textContent !== label) tag.textContent = label;
+  });
+}
+function mark(cls, html, p, drop, tag) {      // a marker on the run; with `drop` it can be dragged
+  const el = document.createElement(tag || 'div');
+  el.className = cls + (drop ? ' live' : ''); el.innerHTML = html;
+  if (tag === 'button') el.type = 'button';
+  const mk = new maplibregl.Marker({ element: el, anchor: 'center', draggable: !!drop }).setLngLat(p).addTo(map);
+  if (drop) {
+    mk.on('dragstart', function () { dragBusy = true; dragAt = Date.now(); });
+    mk.on('dragend', function () { dragBusy = false; draggedAt = Date.now(); const c = mk.getLngLat(); drop([c.lng, c.lat]); });
+  }
+  if (drop || tag === 'button') el.addEventListener('click', function (e) { e.stopPropagation(); });
+  runMarks.push(mk);
+  return el;
+}
+function drawRun() {
+  if (!map) return;
+  const v = view(), m = v && v.m;
+  if (ensureRunLayer()) map.getSource('run').setData({ type: 'FeatureCollection',
+    features: m && m.line.length > 1 ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: m.line } }] : [] });
+  onRun = new Map();
+  if (v && v.near) v.near.list.forEach(function (x) { onRun.set(x.stop.id, { tag: whereText(x.passes, m.d, true), where: whereText(x.passes, m.d, false) }); });
+  tagPins();
+  if (dragBusy && Date.now() - dragAt < 20000) return;      // rebuilding the dots would cancel the drag in progress
+  dragBusy = false;                           // (a drag the phone interrupted never reports its end: do not wait for it for ever)
+  runMarks.forEach((mk) => mk.remove()); runMarks = [];
+  if (!v || !v.pts.length) return;
+  const building = state.mode === 'build', n = v.pts.length, first = v.pts[0].p, last = v.pts[n - 1].p;
+  const fixed = (i) => !!(v.legs[i] && v.legs[i].fix), locked = (i) => v.pts[i].lock || fixed(i - 1) || fixed(i);
+  const closed = v.legs.length > 0 && meters(first, last) < 20;
+  for (let mi = 1; m && mi * M_PER_MI < m.d - 60; mi++) mark('rmile', '<b>' + mi + '</b>', pointAt(m, mi * M_PER_MI));
+  if (building) {
+    v.legs.forEach(function (l, i) {          // drag the middle of a stretch to bend it somewhere else
+      if (l.fix || l.wait || l.d < 80) return;
+      mark('rmid', '<i></i>', pointAt({ line: l.line, cum: l.cum }, l.d / 2), function (p) { insertPoint(i, p); }).setAttribute('aria-label', 'Drag to bend the line');
+    });
+    for (let i = 1; i < n - 1; i++) {
+      if (locked(i)) mark('rpt lock', '<i></i>', v.pts[i].p);
+      else mark('rpt', '<i></i>', v.pts[i].p, (function (k) { return function (p) { movePoint(k, p); }; })(i)).setAttribute('aria-label', 'Drag to move this point');
+    }
+  }
+  if (v.legs.length && !closed) mark('rend', '<b>Finish</b><i></i>', last, building && !locked(n - 1) ? function (p) { movePoint(n - 1, p); } : null);
+  const start = mark('rend start', '<b>' + (closed ? 'Start and finish' : 'Start') + '</b><i></i>', first,
+    building && !closed && !locked(0) ? function (p) { movePoint(0, p); } : null, building ? 'button' : 'div');
+  if (building) {
+    start.setAttribute('aria-label', closed ? 'Start and finish' : v.legs.length ? 'Start. Tap to run back here' : 'Start');
+    start.addEventListener('click', function () { if (Date.now() - draggedAt > 400 && state.build && state.build.legs.length) toStart(); });
+  }
+}
+function fitRun() {
+  const v = view();
+  if (!map || !v || !v.m || v.m.line.length < 2) return;
+  const b = new maplibregl.LngLatBounds(v.m.line[0], v.m.line[0]);
+  v.m.line.forEach((p) => b.extend(p));
+  map.fitBounds(b, { padding: { top: 124, bottom: $('dock').offsetHeight + 46, left: 44, right: 44 }, maxZoom: 16.5, duration: 500 });
+}
+function refreshRun() {                       // the stops changed: count the bathrooms on the open run again
+  const v = view();
+  if (!v || !v.m) return;
+  v.near = alongRun(v.m); drawRun();
+  if (state.sheet === 'sum') liveSum();
+}
+
+/* ---------- building ---------- */
+function snap() { const b = state.build; b.undo.push({ pts: b.pts.slice(), legs: b.legs.slice(), shape: b.shape }); if (b.undo.length > 80) b.undo.shift(); b.rev++; }
+function changed() {
+  const b = state.build;
+  if (!b) return;
+  b.m = measure(b.legs); b.near = alongRun(b.m);
+  drawRun(); renderTop(); renderDock();
+  if (state.sheet === 'sum') liveSum();
+  clearTimeout(zTimer);
+  zTimer = setTimeout(function () { if (state.build === b) wantHeights(b, false); }, 1200);
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(function () { keepDraft(b); }, 700);
+}
+// Phones reload a page left in the background. The run being drawn is kept so that does not throw it away.
+function keepDraft(b) {
+  if (state.build !== b || b.busy) return;
+  store.put(DRAFT_KEY, b.legs.length ? { at: Date.now(), id: b.id, name: b.name, auto: b.auto || '', run: pack('draft', 'draft', b.pts, b.legs, b.shape) } : null);
+}
+function loadDraft() {
+  const d = store.load(DRAFT_KEY);
+  if (!d.run || !(Date.now() - d.at < 6 * 3600000) || !validRun(d.run)) return null;
+  return d.id && !state.runs.some((r) => r.id === d.id) ? null : d;      // it was an edit of a run that is gone
+}
+function startBuild(saved) {
+  if (!map) return toast('Build Runz needs the map, and it hasn’t loaded yet.');
+  const draft = saved ? null : loadDraft(), src = saved || (draft && draft.run), from = src ? unpack(src) : { pts: [], legs: [] };
+  state.build = { id: saved ? saved.id : draft ? draft.id || null : null, name: saved ? saved.name : draft ? String(draft.name || '') : '', auto: draft ? String(draft.auto || '') : '',
+    shape: src ? src.shape : '', pts: from.pts, legs: from.legs, undo: [], rev: 0, straight: false, down: false, fails: 0, busy: 0, wantHere: false, unsaved: !!draft };
+  state.mode = 'build'; state.run = null; state.rv = null; state.sel = null; state.follow = false; state.menu = false; state.armed = null; state.paceOpen = false;
+  state.sheet = null; state.after = null;
+  document.body.classList.add('building');
+  try { map.doubleClickZoom.disable(); } catch (e) {}       // a double tap must not zoom and drop a point at once
+  renderSheet(); syncPins(); changed();
+  if (src) fitRun();
+  if (draft) toast('Picked up the run you were drawing. Cancel throws it away.');
+}
+function endBuild() {
+  state.build = null; state.mode = 'browse'; state.armed = null; state.paceOpen = false;
+  document.body.classList.remove('building');
+  clearTimeout(zTimer); clearTimeout(draftTimer);
+  store.put(DRAFT_KEY, null);
+  try { map.doubleClickZoom.enable(); } catch (e) {}
+  drawRun(); renderTop(); renderDock();
+}
+// A found path has arrived: put it wherever its placeholder is, in the run and in every Undo step that holds it.
+function settle(b, hold, leg) {
+  [b].concat(b.undo).forEach(function (st) {
+    const k = st.legs.indexOf(hold);
+    if (k < 0) return;
+    const prev = st.legs[k - 1], next = st.legs[k + 1];
+    const fit = withEnds(leg, prev && !prev.wait ? prev.line[prev.line.length - 1] : st.pts[k].lock ? st.pts[k].p : null,
+      next && !next.wait ? next.line[0] : st.pts[k + 1].lock ? st.pts[k + 1].p : null);
+    st.legs[k] = fit;
+    // a path starts and ends on the nearest street or trail, so the dots move onto it
+    if (!st.pts[k].lock) st.pts[k] = { p: fit.line[0] };
+    if (!st.pts[k + 1].lock) st.pts[k + 1] = { p: fit.line[fit.line.length - 1] };
+  });
+}
+function pathFailed(b, e) {
+  if (e && e.skip) return;
+  if (e && e.nopath) return toast('No path found there, so that stretch is a straight line.');
+  if (++b.fails < 2) return toast('The path service didn’t answer, so that stretch is a straight line.');
+  if (b.down) return;
+  b.down = true; b.straight = true;
+  toast('The path service isn’t answering, so lines are straight for now. Switch Follow paths back on to try again.');
+}
+function routeInto(b, hold, from, to) {       // swap a straight placeholder for the real path when it arrives
+  if (b.straight) return;
+  hold.wait = true; b.busy++;
+  const wanted = () => state.build === b && !b.down && (b.legs.indexOf(hold) >= 0 || b.undo.some((u) => u.legs.indexOf(hold) >= 0));
+  pathLeg(from, to, wanted).then(function (leg) { b.fails = 0; return leg; }, function (e) { pathFailed(b, e); return straightLeg(from, to); }).then(function (leg) {
+    b.busy--;
+    if (state.build !== b) return;
+    settle(b, hold, leg);
+    changed();
+  });
+}
+function addLeg(from, to, lock) {
+  const b = state.build, hold = straightLeg(from, to);
+  b.pts.push(lock ? { p: to, lock: true } : { p: to }); b.legs.push(hold);
+  routeInto(b, hold, from, to);
+  changed();
+}
+function buildTap(p) {
+  const b = state.build;
+  if (!b) return;
+  if (!b.pts.length) { snap(); b.pts.push({ p: p }); return changed(); }
+  const from = b.pts[b.pts.length - 1].p;
+  if (meters(from, p) < 5) return;            // the same spot again, not a new point
+  snap(); b.shape = '';
+  addLeg(from, p, false);
+}
+function mapTap(e) {                          // a tap on the map while building
+  const now = Date.now(), twice = now - lastTap.t < 450 && Math.hypot(e.point.x - lastTap.x, e.point.y - lastTap.y) < 24;
+  lastTap = { t: now, x: e.point.x, y: e.point.y };
+  dragBusy = false;
+  if (!twice) buildTap([e.lngLat.lng, e.lngLat.lat]);
+}
+function movePoint(i, p) {                    // a dot was dragged: find the paths either side of it again
+  const b = state.build;
+  if (!b || !b.pts[i]) return;
+  snap();
+  b.pts[i] = { p: p };
+  [i - 1, i].forEach(function (j) {
+    if (j < 0 || j >= b.legs.length) return;
+    const from = b.pts[j].p, to = b.pts[j + 1].p, hold = straightLeg(from, to);
+    b.legs[j] = hold;
+    routeInto(b, hold, from, to);
+  });
+  changed();
+}
+function insertPoint(i, p) {                  // the middle of a stretch was dragged: go by way of the new spot
+  const b = state.build;
+  if (!b || !b.legs[i] || b.legs[i].fix) return;
+  snap();
+  const a = b.pts[i].p, c = b.pts[i + 1].p, h1 = straightLeg(a, p), h2 = straightLeg(p, c);
+  b.pts.splice(i + 1, 0, { p: p });
+  b.legs.splice(i, 1, h1, h2);
+  routeInto(b, h1, a, p); routeInto(b, h2, p, c);
+  changed();
+}
+function addBlock(block) {                    // a ready-made loop or a saved run, dropped in as one fixed leg
+  const b = state.build;
+  if (!b) return;
+  if (b.busy) return toast('Still finding the path. Try again in a moment.');
+  let line = block.line, ez = block.ez;
+  const c = map.getCenter();
+  const here = b.pts.length ? b.pts[b.pts.length - 1].p : state.loc.status === 'on' ? [state.loc.lng, state.loc.lat] : [c.lng, c.lat];
+  if (meters(line[0], line[line.length - 1]) < 20) {      // a loop: join it at the point nearest to where the runner is coming from
+    let at = 0, best = Infinity;
+    for (let i = 0; i < line.length - 1; i++) { const d = meters(here, line[i]); if (d < best) { best = d; at = i; } }
+    if (at) {
+      line = line.slice(at, -1).concat(line.slice(0, at), [line[at]]);
+      if (ez) ez = ez.slice(at, -1).concat(ez.slice(0, at), [ez[at]]);
+    }
+  }
+  const leg = makeLeg(line, ez, { fix: true, d: block.d, tag: block.name }), end = { p: line[line.length - 1], lock: true };
+  const put = function (link) {               // link: the stretch from where the run ends now to where the block begins
+    snap(); b.shape = '';
+    const n = b.pts.length, prev = b.legs[b.legs.length - 1];
+    if (!n) b.pts.push({ p: line[0], lock: true });
+    else if (link) { b.pts.push({ p: line[0], lock: true }); b.legs.push(link); }
+    else if (!prev) b.pts[0] = { p: line[0], lock: true };
+    else if (!prev.fix) { b.legs[b.legs.length - 1] = withEnds(prev, null, line[0]); b.pts[n - 1] = { p: line[0], lock: true }; }
+    else if (meters(here, line[0]) > 0.5) { b.pts.push({ p: line[0], lock: true }); b.legs.push(Object.assign(straightLeg(here, line[0]), { fix: true })); }
+    b.pts.push(end); b.legs.push(leg);
+    changed(); fitRun();
+  };
+  if (!b.pts.length || meters(here, line[0]) <= 25) return put(null);
+  if (b.straight) return put(straightLeg(here, line[0]));
+  const rev = b.rev;
+  b.busy++; renderTop();
+  pathLeg(here, line[0], () => state.build === b && b.rev === rev).then(function (l) { b.fails = 0; return l; }, function (e) { pathFailed(b, e); return straightLeg(here, line[0]); }).then(function (l) {
+    b.busy--;
+    if (state.build !== b) return;
+    if (b.rev !== rev) { renderTop(); return toast('The run changed while that was loading. Choose it again.'); }
+    put(withEnds(l, here, line[0]));
+  });
+}
+function mirror(b) {                          // run the whole line back to where it began; from here the way out is settled
+  const back = joinLegs(b.legs.slice().reverse().map(flip));
+  b.legs = b.legs.map((l) => l.fix ? l : Object.assign({}, l, { fix: true }));
+  b.pts = b.pts.map((q) => q.lock ? q : { p: q.p, lock: true });
+  b.pts.push({ p: back.line[back.line.length - 1], lock: true }); b.legs.push(back);
+  b.shape = 'out-and-back';
+}
+function outBack() {
+  const b = state.build;
+  if (!b || !b.legs.length) return;
+  if (b.busy) return toast('Still finding the path. Try again in a moment.');
+  snap(); mirror(b); changed(); fitRun();
+}
+function toStart() {
+  const b = state.build;
+  if (!b || !b.legs.length) return;
+  const a = b.pts[b.pts.length - 1].p, s = b.pts[0].p;
+  if (meters(a, s) < 20) return toast('You’re already back at the start.');
+  snap(); b.shape = 'loop';
+  addLeg(a, s, true);
+}
+function turnAt(totalMi) {                    // cut the line at half the distance and come straight back: an exact out-and-back
+  const b = state.build, half = totalMi * M_PER_MI / 2;
+  if (!b || !b.legs.length) return 'Draw the way out first, then set the distance.';
+  if (b.busy) return 'Still finding the path. Try again in a moment.';
+  if (!(totalMi >= 0.2 && totalMi <= 100)) return 'Enter the total distance in miles, like 6.';
+  if (b.m.d < half) return 'Your line is ' + fmtMi(b.m.d) + ' mi so far. Draw at least ' + fmtMi(half) + ' mi out, then try again.';
+  snap();
+  const legs = [], pts = [b.pts[0]];
+  let off = 0;
+  for (let i = 0; i < b.legs.length && off < half - 0.5; i++) {
+    const l = b.legs[i];
+    if (off + l.d <= half + 0.5) { legs.push(l); pts.push(b.pts[i + 1]); off += l.d; }
+    else { const cut = cutLeg(l, half - off); legs.push(cut); pts.push({ p: cut.line[cut.line.length - 1], lock: true }); off = half; }
+  }
+  b.legs = legs; b.pts = pts;
+  mirror(b); changed(); fitRun();
+  return '';
+}
+function undo() {
+  const b = state.build, u = b && b.undo.pop();
+  if (!u) return;
+  b.pts = u.pts; b.legs = u.legs; b.shape = u.shape; b.rev++;
+  changed();
+}
+function wantHeights(b, again) {              // ask for the heights of any stretch that has none
+  if (b.busy || b.down) return;
+  const groups = [];
+  let run = null;
+  b.legs.forEach(function (l) {
+    if (l.ez || l.wait || (l.asked && !again)) { run = null; return; }
+    l.asked = true;
+    if (!run) groups.push(run = []);
+    run.push(l);
+  });
+  groups.forEach(function (g) {
+    heightsOf(g, () => state.build === b).then(function (zs) {
+      if (!zs || state.build !== b) return;
+      let hit = false;
+      g.forEach(function (l, k) {
+        const full = Object.assign({}, l, { ez: zs[k] });
+        [b].concat(b.undo).forEach(function (st) { const j = st.legs.indexOf(l); if (j >= 0) { st.legs[j] = full; if (st === b) hit = true; } });
+      });
+      if (hit) changed();
+    }, function () {});
+  });
+}
+function suggestName(b) {
+  if (b.legs.length === 1 && b.legs[0].tag) return String(b.legs[0].tag).slice(0, 60);
+  const closed = meters(b.pts[0].p, b.pts[b.pts.length - 1].p) < 30;
+  return fmtMi(b.m.d, 1) + ' mi ' + (b.shape === 'out-and-back' ? 'out-and-back' : closed ? 'loop' : 'run');
+}
+function openSummary() {
+  const b = state.build;
+  if (!b || !b.legs.length) return;
+  if (b.busy) return toast('Still finding the path. Try again in a moment.');
+  if (!b.name || b.name === b.auto) b.name = b.auto = suggestName(b);     // the suggested name follows the run until the runner types one
+  state.sumName = b.name;
+  openSheet('sum');
+  clearTimeout(zTimer); wantHeights(b, true);
+}
+function saveRun() {
+  const b = state.build;
+  if (!b || !b.legs.length || b.busy) return;
+  const name = String(state.sumName || '').trim().slice(0, 60) || suggestName(b);
+  const run = pack(b.id || 'r' + newId(10), name, b.pts, b.legs, b.shape);
+  state.runs = [run].concat(state.runs.filter((r) => r.id !== run.id));
+  const kept = persistRuns();
+  endBuild(); closeSheet(); openRun(run.id);
+  toast(kept ? 'Saved to My Runz' : 'Saved for now. This phone’s storage is full or blocked, so it won’t be kept.');
+}
+function hereReady() {                        // "Start at my location" was chosen before the phone knew where it was
+  const b = state.build;
+  if (!b || !b.wantHere || state.loc.status !== 'on') return;
+  b.wantHere = false;
+  if (b.pts.length) return;
+  buildTap([state.loc.lng, state.loc.lat]);
+  map.easeTo({ center: [state.loc.lng, state.loc.lat], zoom: Math.max(map.getZoom(), 15), duration: 500 });
+}
+
+function hereFailed() {                       // ...and the phone could not say
+  const b = state.build;
+  if (!b || !b.wantHere || state.loc.status === 'on' || state.loc.status === 'locating') return;
+  if (state.loc.status === 'denied') return openSheet('help');       // still wanted: once location is allowed the run starts there
+  b.wantHere = false;
+  toast('Can’t find you right now. Tap the map to set your start.');
+}
+
+/* ---------- a saved run, open on the map ---------- */
+function openRun(id) {
+  const r = state.runs.find((x) => x.id === id);
+  if (!r) return;
+  const u = unpack(r), m = measure(u.legs);
+  state.rv = { id: r.id, name: r.name, shape: r.shape, pts: u.pts, legs: u.legs, m: m, near: alongRun(m) };
+  state.mode = 'run'; state.run = r.id; state.sel = null; state.follow = false; state.menu = false; state.armed = null; state.paceOpen = false;
+  state.sheet = null; state.after = null;
+  renderSheet(); syncPins(); drawRun(); renderTop(); renderDock(); fitRun();
+}
+function closeRun() {
+  state.mode = 'browse'; state.run = null; state.rv = null; state.armed = null; state.paceOpen = false;
+  if (state.sheet === 'sum') closeSheet();
+  drawRun(); renderTop(); renderDock();
+}
+function copyRun(id, reversed) {
+  const r = state.runs.find((x) => x.id === id);
+  if (!r) return;
+  const u = unpack(r);
+  const legs = reversed ? u.legs.slice().reverse().map(flip) : u.legs, pts = reversed ? u.pts.slice().reverse() : u.pts;
+  const copy = pack('r' + newId(10), (r.name.slice(0, 48) + (reversed ? ', reversed' : ' copy')), pts, legs, r.shape);
+  state.runs = [copy].concat(state.runs);
+  const kept = persistRuns();
+  openRun(copy.id);
+  toast(kept ? (reversed ? 'Reversed copy saved' : 'Copy saved') : 'Copied for now. This phone’s storage is full or blocked.');
+}
+
+/* ---------- screens ---------- */
+function buildHint() {
+  const b = state.build;
+  if (b.busy) return 'Finding the path…';
+  if (!b.pts.length) return 'Tap the map where your run starts';
+  if (!b.legs.length) return 'Now tap where you want to go';
+  if (b.legs.length < 3 && !b.legs.some((l) => l.fix)) return 'Drag a dot to move the line';
+  return '';
+}
+function menuHTML() {
+  const n = state.runs.length;
+  return '<button role="menuitem" data-act="build"><span class="badge">' + icon('route', 16) + '</span><span><b>Build Runz</b><small>' + (loadDraft() ? 'Carry on with the run you were drawing' : 'Draw a run on the map') + '</small></span></button>' +
+    '<button role="menuitem" data-act="runs"><span class="badge hollow">' + icon('list', 16) + '</span><span><b>My Runz</b><small>' +
+    (n ? n + ' saved ' + (n > 1 ? 'runs' : 'run') : 'Nothing saved yet') + '</small></span></button>';
+}
+function paceHTML() {
+  return '<div class="pace"><button class="btn" data-act="pace" data-by="-15" aria-label="Faster pace">' + icon('minus', 18) + '</button><span>' + fmtPace(state.pace) +
+    ' per mile</span><button class="btn" data-act="pace" data-by="15" aria-label="Slower pace">' + icon('plus', 18) + '</button></div>';
+}
+function statsHTML(m) {
+  return '<div class="bstats"><div><b>' + fmtMi(m.d) + '</b><small>miles</small></div>' +
+    '<div><b>' + (m.up == null ? '–' : fmtFt(m.up)) + '</b><small>ft climb' + (m.part ? ', in part' : '') + '</small></div>' +
+    '<button data-act="pace-toggle" aria-label="Estimated time. Change your pace" aria-expanded="' + (state.paceOpen ? 'true' : 'false') + '"><b>' +
+    (m.d ? fmtDur(m.d / M_PER_MI * state.pace) : '–') + '</b><small>at ' + fmtPace(state.pace) + '/mi' + icon('edit', 11) + '</small></button></div>';
+}
+function buildSlotHTML() {
+  const b = state.build, some = b.legs.length > 0;
+  const tool = (act, ic, label, on) => '<button class="tool" data-act="' + act + '"' + (on ? '' : ' disabled') + '>' + icon(ic, 20) + label + '</button>';
+  return '<article class="card glass bcard">' + statsHTML(b.m || measure(b.legs)) + (state.paceOpen ? paceHTML() : '') +
+    '<div class="btools">' + tool('b-undo', 'undo', 'Undo', b.undo.length > 0) + tool('b-outback', 'outback', 'Out &amp; back', some) +
+    tool('b-tostart', 'loop', 'To start', some) + tool('b-short', 'bolt', 'Shortcuts', true) + '</div></article>';
+}
+function buildBarHTML() {
+  const b = state.build, sure = state.armed === 'b-cancel';
+  return '<button class="ghost glass' + (sure ? ' is-armed' : '') + '" data-act="b-cancel">' + (sure ? 'Discard?' : 'Cancel') + '</button>' +
+    '<button class="round glass' + (state.follow ? ' is-on' : '') + '" data-act="recenter" aria-label="Centre the map on me">' + icon('locate', 22) + '</button>' +
+    '<button class="primary" data-act="b-done"' + (b.legs.length ? '' : ' disabled') + '>Done</button>';
+}
+function runCardHTML() {
+  const v = state.rv, m = v.m, n = v.near.list.length, sure = state.armed === 'run-del';
+  return '<article class="card glass"><div class="card-top"><span class="badge">' + icon('route', 14) + '</span><span>Saved run</span>' +
+    '<button class="x" data-act="run-close" aria-label="Close">' + icon('close', 16) + '</button></div>' +
+    '<h2>' + esc(v.name) + '</h2><div class="tags"><span class="tag free">' + fmtMi(m.d) + ' mi</span>' +
+    (m.up == null ? '' : '<span class="tag">' + fmtFt(m.up) + ' ft climb' + (m.part ? ', in part' : '') + '</span>') + '<span class="tag">' + fmtDur(m.d / M_PER_MI * state.pace) + '</span>' +
+    '<span class="tag">' + upper(bathText(n)) + ' within 0.1 mi</span></div>' +
+    '<div class="actions"><button class="btn go" data-act="run-details">Details</button>' +
+    '<button class="btn" data-act="run-edit" aria-label="Edit this run">' + icon('edit', 18) + '</button>' +
+    '<button class="btn' + (sure ? ' is-armed' : '') + '" data-act="run-del" aria-label="Delete this run">' + icon('trash', 18) + (sure ? 'Delete?' : '') + '</button></div></article>';
+}
+function runBarHTML() {
+  return '<button class="round glass' + (state.follow ? ' is-on' : '') + '" data-act="recenter" aria-label="Centre the map on me">' + icon('locate', 22) + '</button>' +
+    '<button class="primary" data-act="runs">' + icon('list', 20) + 'My Runz</button>';
+}
+function hillHTML(m) {
+  if (m.prof.length < 2 || !(m.d > 0)) return '<p class="fine">No height data for this run yet. It fills in when the path service answers.</p>';
+  let lo = Infinity, hi = -Infinity;
+  m.prof.forEach(function (q) { lo = Math.min(lo, q[1]); hi = Math.max(hi, q[1]); });
+  const pad = hi - lo < 8 ? (8 - (hi - lo)) / 2 : 0, a = lo - pad, span = hi + pad - a;
+  const x = (d) => (d / m.d * 300).toFixed(1), y = (z) => (58 - (z - a) / span * 50).toFixed(1);
+  const step = Math.max(1, Math.floor(m.prof.length / 160)), end = m.prof[m.prof.length - 1];
+  let path = '';
+  for (let i = 0; i < m.prof.length; i += step) path += (i ? 'L' : 'M') + x(m.prof[i][0]) + ' ' + y(m.prof[i][1]);
+  path += 'L' + x(end[0]) + ' ' + y(end[1]);
+  return '<figure class="hill"><svg viewBox="0 0 300 64" preserveAspectRatio="none" role="img" aria-label="Hill chart: low ' + fmtFt(lo) + ' feet, high ' + fmtFt(hi) + ' feet">' +
+    '<path d="' + path + 'L' + x(end[0]) + ' 64L' + x(m.prof[0][0]) + ' 64Z" fill="rgba(199,255,46,.16)"/>' +
+    '<path d="' + path + '" fill="none" stroke="#C7FF2E" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>' +
+    '<figcaption><span>Low ' + fmtFt(lo) + ' ft</span><span>' + (m.part ? 'Part of the run has no height data' : 'Start to finish') + '</span><span>High ' + fmtFt(hi) + ' ft</span></figcaption></figure>';
+}
+function sumLive(v) {                         // the part of the summary that changes while the sheet is open
+  const m = v.m, L = v.near.list, g = v.near.gap;
+  let h = statsHTML(m) + (state.paceOpen ? paceHTML() : '') + hillHTML(m) +
+    '<h3 class="sub">' + (L.length ? upper(bathText(L.length)) + ' within 0.1 mi' : 'No bathrooms within 0.1 mi of this run') + '</h3>';
+  L.forEach(function (x) {
+    const s = x.stop, off = Math.min.apply(null, x.passes.map((q) => q.off));
+    h += '<div class="row"><span class="badge' + (solid(s) ? '' : ' hollow') + '">' + glyph(s.kind, 18) + '</span><span class="what"><b>' + esc(s.name) + '</b><span>' +
+      whereText(x.passes, m.d, false) + '</span></span><span class="d">' +
+      (off < 15 ? 'On route' : Math.max(10, Math.round(off * 3.28084 / 10) * 10) + ' ft off') + '</span></div>';
+  });
+  if (g && m.d > 0) h += '<p class="fine">Longest stretch with no bathroom: <b>' + fmtMi(g.len, 1) + ' mi</b>' +
+    (L.length ? ', from mile ' + fmtMi(g.from, 1) + ' to ' + fmtMi(g.to, 1) + '.' : ', the whole run.') + '</p>';
+  return h;
+}
+function liveSum() { const el = $('sum-live'), v = view(); if (el && v) el.innerHTML = sumLive(v); }
+const BANDS = [['all', 'All', 0, Infinity], ['a', 'Under 3 mi', 0, 3], ['b', '3 to 6', 3, 6], ['c', '6 to 10', 6, 10], ['d', '10 and up', 10, Infinity]];
+function runRows(act, all) {
+  const q = all ? '' : (state.rq || '').trim().toLowerCase(), band = all ? BANDS[0] : BANDS.find((x) => x[0] === state.rf) || BANDS[0];
+  const rows = state.runs.filter(function (r) { const mi = r.d / M_PER_MI; return (!q || r.name.toLowerCase().indexOf(q) >= 0) && mi >= band[2] && mi < band[3]; });
+  if (!rows.length) return '<p class="fine">' + (state.runs.length ? 'No saved runs match. Try another name or distance.' : 'Runs you save show up here.') + '</p>';
+  return rows.map(function (r) {
+    const sub = (r.up == null ? '' : fmtFt(r.up) + ' ft climb, ') + bathText(runNear(r)) + ' on the way';
+    return '<button class="row" data-act="' + act + '" data-id="' + esc(r.id) + '"><span class="badge hollow">' + icon('route', 16) + '</span><span class="what"><b>' + esc(r.name) +
+      '</b><span>' + upper(sub) + '</span></span><span class="d">' + fmtMi(r.d, 1) + ' mi</span></button>';
+  }).join('');
+}
+const CREDIT = '<p class="fine">Paths and heights come from FOSSGIS routing servers, built on OpenStreetMap. Climb is an estimate. ' +
+  '<a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Fix the map</a></p>';
+function runSheetHTML(head) {
+  if (state.sheet === 'runs') {
+    const some = state.runs.length > 0;
+    return head('My Runz') + '<div class="sheet-body">' +
+      (some ? '<input id="r-q" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Search by name" aria-label="Search saved runs by name" value="' + esc(state.rq || '') + '">' +
+        '<div class="chips bands" role="group" aria-label="Filter by distance">' + BANDS.map((x) => '<button type="button" class="chip" data-act="band" data-key="' + x[0] + '" aria-pressed="' + ((state.rf || 'all') === x[0] ? 'true' : 'false') + '">' + x[1] + '</button>').join('') + '</div>' +
+        '<div id="r-list">' + runRows('run-open', false) + '</div>'
+        : '<p class="fine" style="margin-top:6px;font-size:15px">No saved runs yet. Build one and it shows up here, with its distance, climb and the bathrooms along it.</p>') +
+      '<button class="primary" data-act="build">' + icon('plus', 20) + 'Build a run</button>' +
+      '<p class="fine">Saved runs stay on this phone.</p></div>';
+  }
+  if (state.sheet === 'short') {
+    const b = state.build, starts = savedStarts(), row = (act, attr, ic, hollow, title, sub, d) => '<button class="row" data-act="' + act + '"' + attr + '><span class="badge' + (hollow ? ' hollow' : '') + '">' +
+      icon(ic, 16) + '</span><span class="what"><b>' + title + '</b><span>' + sub + '</span></span>' + (d ? '<span class="d">' + d + '</span>' : '') + '</button>';
+    const turn = '<h3 class="sub">Turn around at a distance</h3><p class="fine tight">' + (b.legs.length ? 'Runz cuts your line at the halfway point and brings you back the same way.'
+      : 'Draw the way out past where you would turn, then come back here. Runz cuts the line at halfway and brings you back.') + '</p>' +
+      '<div class="turn"><input id="t-mi" type="text" inputmode="decimal" autocomplete="off" maxlength="5" placeholder="6" aria-label="Total miles"><span>miles in total</span><button class="btn" data-act="s-turn">Set</button></div>' +
+      '<p class="fine err" id="t-msg" role="alert"></p>';
+    return head('Shortcuts') + '<div class="sheet-body">' +
+      (b.pts.length ? '' : '<h3 class="sub">Start</h3>' + row('s-here', '', 'locate', false, 'Start at my location', state.loc.status === 'on' ? 'Uses where you are now' : 'Turns location on first') +
+        starts.map((s, i) => row('s-start', ' data-i="' + i + '"', 'route', true, 'Start where a saved run starts', esc(s.name))).join('')) +
+      (b.legs.length ? turn : '') +
+      '<h3 class="sub">Central Park loops</h3>' +
+      LOOPS.map((l) => row('s-loop', ' data-id="' + l.id + '"', 'loop', true, l.name, l.note, l.mi.toFixed(2) + ' mi')).join('') +
+      '<h3 class="sub">From My Runz</h3><div>' + runRows('s-run', true) + '</div>' +
+      (b.legs.length ? '' : turn) +
+      '<p class="fine">Loops join your line at the nearest point and use the Central Park Conservancy’s measured distances.</p>' + CREDIT + '</div>';
+  }
+  const v = view(), own = state.mode === 'run';   // 'sum': the finished run, before saving or as the details of a saved one
+  return '<div class="sheet-head"><button class="link" data-act="sum-back">' + (own ? 'Close' : 'Back') + '</button><h2 style="text-align:center">' + (own ? 'Run details' : 'Save this run') + '</h2>' +
+    '<button class="link save" id="s-go" data-act="sum-save"' + (own ? ' disabled' : '') + '>' + (own ? 'Rename' : 'Save') + '</button></div><div class="sheet-body">' +
+    '<label class="field" style="margin-top:6px"><span>Name</span><input id="s-name" type="text" maxlength="60" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" value="' + esc(state.sumName || '') + '"></label>' +
+    '<div id="sum-live">' + sumLive(v) + '</div>' +
+    (own ? '<h3 class="sub">More</h3><button class="row" data-act="run-copy"><span class="badge hollow">' + icon('copy', 16) + '</span><span class="what"><b>Save a copy</b><span>Keep this one and change the copy</span></span></button>' +
+      '<button class="row" data-act="run-rev"><span class="badge hollow">' + icon('swap', 16) + '</span><span class="what"><b>Save a reversed copy</b><span>The same line, run the other way</span></span></button>' : '') +
+    CREDIT + '</div>';
+}
+
+Object.assign(actions, {
+  menu: function () { state.menu = !state.menu; renderTop(); },
+  build: function () { if (state.mode === 'run') closeRun(); closeSheet(); if (state.mode === 'browse') startBuild(null); else { state.menu = false; renderTop(); } },
+  runs: function () { state.menu = false; renderTop(); if (state.mode === 'browse' || state.mode === 'run') openSheet('runs'); },
+  band: function (el) { state.rf = el.dataset.key; renderSheet(); },
+  'run-open': function (el) { if (state.mode !== 'build') openRun(el.dataset.id); },
+  'run-close': closeRun,
+  'run-details': function () { if (!state.rv) return; state.sumName = state.rv.name; openSheet('sum'); },
+  'run-edit': function () { const r = state.runs.find((x) => x.id === state.run); if (r) startBuild(r); },
+  'run-copy': function () { copyRun(state.run, false); },
+  'run-rev': function () { copyRun(state.run, true); },
+  'run-del': function () {
+    arm('run-del', function () {
+      state.runs = state.runs.filter((r) => r.id !== state.run);
+      persistRuns(); closeRun(); toast('Run deleted');
+    });
+  },
+  'b-undo': undo,
+  'b-outback': outBack,
+  'b-tostart': toStart,
+  'b-short': function () { openSheet('short'); },
+  'b-mode': function () {
+    const b = state.build;
+    if (!b) return;
+    b.straight = !b.straight; b.down = false; b.fails = 0;
+    renderTop(); toast(b.straight ? 'Straight lines. Good for tracks, fields and piers.' : 'Lines follow streets and paths.');
+  },
+  'b-done': openSummary,
+  'b-cancel': function () {
+    const b = state.build;
+    if (!b) return;
+    if (!b.undo.length && !b.unsaved) { endBuild(); if (b.id) openRun(b.id); return; }      // nothing was changed, so nothing to lose
+    arm('b-cancel', function () { endBuild(); if (b.id) openRun(b.id); });
+  },
+  'pace-toggle': function () { state.paceOpen = !state.paceOpen; if (state.sheet === 'sum') liveSum(); else renderDock(); },
+  pace: function (el) {
+    state.pace = clamp(state.pace + Number(el.dataset.by), 240, 1200); persist();
+    if (state.sheet === 'sum') liveSum(); else renderDock();
+  },
+  'sum-back': closeSheet,
+  'sum-save': function () {
+    if (state.mode === 'build') return saveRun();
+    const r = state.runs.find((x) => x.id === state.run), name = String(state.sumName || '').trim().slice(0, 60);
+    if (!r || !name) return;
+    r.name = name; state.rv.name = name;
+    const kept = persistRuns();
+    closeSheet(); renderDock(); toast(kept ? 'Renamed' : 'Renamed for now. This phone’s storage is full or blocked.');
+  },
+  's-here': function () {
+    const b = state.build;
+    if (!b) return;
+    closeSheet(); b.wantHere = true;
+    if (state.loc.status === 'on') return hereReady();
+    if (state.loc.status === 'denied') return openSheet('help');
+    startLocation(); toast('Finding you. Your run starts where you are.');
+  },
+  's-start': function (el) {
+    const s = savedStarts()[Number(el.dataset.i)];
+    if (!s || !state.build) return;
+    closeSheet(); buildTap(s.p); map.easeTo({ center: s.p, zoom: Math.max(map.getZoom(), 15), duration: 500 });
+  },
+  's-turn': function () {
+    const msg = turnAt(parseFloat(String($('t-mi').value).replace(',', '.')));
+    if (msg) { $('t-msg').textContent = msg; return; }
+    closeSheet(); toast('Turnaround set at ' + fmtMi(state.build.m.d / 2) + ' mi');
+  },
+  's-loop': function (el) {
+    const l = LOOPS.find((x) => x.id === el.dataset.id);
+    if (!l || !state.build) return;
+    closeSheet(); addBlock({ line: dense(decodeLine(l.line, 5), 40), ez: null, d: l.mi * M_PER_MI, name: 'Central Park ' + l.name.charAt(0).toLowerCase() + l.name.slice(1) });
+  },
+  's-run': function (el) {
+    const r = state.runs.find((x) => x.id === el.dataset.id);
+    if (!r || !state.build) return;
+    const one = joinLegs(unpack(r).legs);
+    closeSheet(); addBlock({ line: one.line, ez: one.ez, d: one.d, name: r.name });
+  }
+});
+
 document.addEventListener('click', function (e) {
   const el = e.target.closest && e.target.closest('[data-act]');
+  if (state.menu && !(el && (el.id === 'brand' || el.parentNode.id === 'menu'))) { state.menu = false; renderTop(); }     // a tap anywhere else closes the menu
   if (el && actions[el.dataset.act]) { e.preventDefault(); actions[el.dataset.act](el); }
   else if (e.target.id === 'scrim' && state.sheet !== 'form' && state.sheet !== 'pass') closeSheet();
 });
 $('sheet').addEventListener('input', function (e) {
+  if (e.target.id === 'r-q') { state.rq = e.target.value; $('r-list').innerHTML = runRows('run-open', false); return; }   // only the list changes, so the keyboard stays up
+  if (e.target.id === 't-mi') { $('t-msg').textContent = ''; return; }
+  if (e.target.id === 's-name') {
+    state.sumName = e.target.value;
+    if (state.build) state.build.name = e.target.value;
+    else if (state.rv) $('s-go').disabled = !e.target.value.trim() || e.target.value.trim() === state.rv.name;
+    return;
+  }
   if (state.sheet === 'pass' && state.passDraft) {
     if (e.target.id === 'p-code') state.passDraft.code = e.target.value;
     if (e.target.id === 'p-nick') state.passDraft.nick = e.target.value;
@@ -1366,14 +2428,17 @@ $('sheet').addEventListener('input', function (e) {
 });
 $('sheet').addEventListener('keydown', function (e) {
   if (e.key !== 'Enter') return;
-  if (e.target.id === 'f-name') { e.preventDefault(); e.target.blur(); }
+  if (e.target.id === 'f-name' || e.target.id === 's-name' || e.target.id === 'r-q') { e.preventDefault(); e.target.blur(); }
+  if (e.target.id === 't-mi') { e.preventDefault(); e.target.blur(); actions['s-turn'](); }
   if (e.target.id === 'p-code') { e.preventDefault(); const n = $('p-nick'); if (n) n.focus(); }
   if (e.target.id === 'p-nick') { e.preventDefault(); e.target.blur(); actions['pass-go'](); }
 });
 document.addEventListener('keydown', function (e) {
   if (e.key !== 'Escape') return;
   if (state.sheet === 'form') endDraft(); else if (state.sheet) closeSheet();
-  else if (state.mode === 'place') actions['place-cancel'](); else if (state.sel) select(null);
+  else if (state.menu) { state.menu = false; renderTop(); }
+  else if (state.mode === 'place') actions['place-cancel'](); else if (state.mode === 'build') actions['b-cancel']();
+  else if (state.mode === 'run') closeRun(); else if (state.sel) select(null);
 });
 document.addEventListener('gesturestart', (e) => e.preventDefault());   // stop Safari zooming the whole page
 
