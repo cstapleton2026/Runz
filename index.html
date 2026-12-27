@@ -265,6 +265,16 @@ body:not(.placing) #aim,body:not(.placing):not(.building) #hint,#hint:empty{disp
 .fine .ok{display:inline-block;vertical-align:-3px;margin-right:6px}
 @media (max-width:350px){.actions{gap:6px}.actions .go.short{flex:none;padding:0}.actions .go.short .lbl,.vbtn.vdone .lbl{display:none}.vbtn{flex:1}}
 
+/* ---------- Stats page (for the people who run Runz) ---------- */
+.stt{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:4px}
+.stt th{font:600 12px/1.2 var(--text);color:var(--smoke);text-align:right;padding:8px 0 8px 6px;vertical-align:bottom}
+.stt tbody th{text-align:left;font:600 14px/1.25 var(--text);color:var(--chalk);padding-left:0;vertical-align:middle}
+.stt td{text-align:right;font:700 15px/1.2 var(--round);padding:10px 0 10px 6px;border-top:1px solid var(--line)}
+.stt tbody th{border-top:1px solid var(--line)}
+.stt td.z{color:rgba(245,246,242,.34);font-weight:500}
+.stt.days tbody th{font-size:13px;color:var(--smoke);white-space:nowrap}
+.stt.days td{font-size:14px;padding:8px 0 8px 6px}
+
 /* ---------- Sheets ---------- */
 #scrim{position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:8;cursor:pointer}
 #sheet{position:absolute;left:0;right:0;bottom:0;z-index:9;max-width:540px;margin:0 auto;display:flex;flex-direction:column;
@@ -342,7 +352,7 @@ noscript{position:fixed;inset:0;display:grid;place-items:center;padding:30px;tex
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="nomap" hidden></div>
 </div>
-<noscript>Runz 1.6 needs JavaScript turned on to show the map.</noscript>
+<noscript>Runz 1.7 needs JavaScript turned on to show the map.</noscript>
 
 <script>
 (function () {
@@ -351,7 +361,7 @@ noscript{position:fixed;inset:0;display:grid;place-items:center;padding:30px;tex
 /* ================================================================
    2. Config and starter data
    ================================================================ */
-const VERSION = '1.6';
+const VERSION = '1.7';
 const STORE_KEY = 'runz:v1';
 // Shared stops live in a small hosted database (Supabase). Both values are meant to be public: this key can
 // only read stops and call the passcode-checked functions, and the passcode itself is never in this file.
@@ -683,6 +693,13 @@ const state = {
   })(),
   a2hs: { n: saved.a2hs && saved.a2hs.n > 0 ? Math.floor(saved.a2hs.n) : 0, off: !!(saved.a2hs && saved.a2hs.off) },   // Home Screen banner: visits it has shown on, and "don't show again"
   a2hsOn: false,             // showing on this visit
+  // Counting (section 4c): events waiting to be sent, and the bathroom directions were last asked for (its id, name, place,
+  // the distance of the trip and when).
+  evq: (Array.isArray(saved.evq) ? saved.evq : []).filter((e) => !!e && typeof e === 'object' && (e.t === 'open' || e.t === 'directions' || e.t === 'made_it') && typeof e.at === 'number').slice(-40),
+  trip: saved.trip && typeof saved.trip === 'object' && typeof saved.trip.id === 'string' && typeof saved.trip.at === 'number' &&
+    isFinite(saved.trip.lat) && isFinite(saved.trip.lng) ? saved.trip : null,
+  admin: typeof saved.admin === 'string' ? saved.admin.slice(0, 60) : '',      // the stats passcode, once it has worked on this phone
+  stats: null, statsMsg: '', statsBusy: false, adminDraft: '', verTaps: [],
   after: null,               // what to carry on with once the passcode sheet succeeds
   passDraft: null, passMsg: '', passBusy: false,
   lastRemoved: null,
@@ -724,7 +741,8 @@ function persist() {
     v: 1, loc: state.wantLoc, view: state.view, pace: state.pace, hidden: Array.from(state.hidden), a2hs: state.a2hs,
     stops: state.mine.map((s) => ({ id: s.id, name: s.name, notes: s.notes, lat: s.lat, lng: s.lng, kind: s.kind, access: s.access, createdAt: s.createdAt }))
   };
-  if (SHARED_ON) { d.device = state.device; d.pass = state.pass; d.nick = state.nick; d.outbox = state.outbox; d.myv = state.myv; }
+  if (SHARED_ON) { d.device = state.device; d.pass = state.pass; d.nick = state.nick; d.outbox = state.outbox; d.myv = state.myv;
+    d.evq = state.evq; d.trip = state.trip; if (state.admin) d.admin = state.admin; }
   return store.save(d);
 }
 function nearest() {
@@ -802,11 +820,12 @@ if (SHARED_ON) {
   applyOutbox();
 }
 
-function api(path, body) {
+function api(path, body, keep) {
   const headers = { apikey: SHARED.key, Accept: 'application/json' };
   if (SHARED.key.indexOf('eyJ') === 0) headers.Authorization = 'Bearer ' + SHARED.key;     // older style of Supabase key
   const opt = { headers: headers };
   if (body) { opt.method = 'POST'; headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+  if (keep) opt.keepalive = true;         // let it finish while the phone switches to the maps app
   let timer = 0;
   if (window.AbortController) { const stop = new AbortController(); opt.signal = stop.signal; timer = setTimeout(function () { stop.abort(); }, 15000); }
   return fetch(SHARED.url + '/rest/v1/' + path, opt).then(function (r) {
@@ -946,6 +965,102 @@ function syncLine() {
   if (!state.synced) return (state.net === 'off' ? 'Can’t reach the shared list yet, so these are the starter stops.' : 'Getting the shared stops.') + wait;
   if (state.net === 'off') return 'No connection. These are the stops this phone saved ' + ago(state.syncAt) + '.' + wait;
   return 'Everyone sees these stops. Updated ' + ago(state.syncAt) + '.' + wait;
+}
+
+/* ================================================================
+   4c. Counting (1.7): what Runz knows about how it is used
+   ================================================================
+   Three things are counted: the app was opened, directions were tapped, "Did you make it?" was answered. Each goes to
+   the server with the anonymous id this phone already has and nothing else: no name, no passcode, never a position.
+   A directions tap carries one number when location is on, the distance from the runner to the bathroom.
+   Adds, edits and verifications are already kept by the server, so they are not counted again here. */
+const EVQ_MAX = 40;                     // events wait here when there is no signal; the oldest are dropped first
+let evBusy = false, awayAt = 0;
+function sendEvents(leaving) {
+  if (!SHARED_ON || evBusy || !state.evq.length) return;
+  const e = state.evq[0];
+  evBusy = true;
+  api('rpc/runz_event', { p_device: state.device, p_type: e.t, p_stop: e.s || null, p_dist: e.d == null ? null : e.d,
+    p_ok: e.ok == null ? null : e.ok, p_at_ms: e.at }, leaving).then(function () {
+    evBusy = false;                     // counted, or refused for good: either way this one is done
+    const i = state.evq.indexOf(e);
+    if (i >= 0) state.evq.splice(i, 1);
+    persist(); sendEvents();
+  }, function () { evBusy = false; });  // no connection: it waits for the next chance
+}
+function track(type, o) {
+  if (!SHARED_ON) return;
+  const e = { t: type, at: Date.now() };
+  if (o && o.s) e.s = o.s;
+  if (o && o.d != null && isFinite(o.d)) e.d = Math.round(o.d);
+  if (o && o.ok != null) e.ok = !!o.ok;
+  state.evq.push(e);
+  if (state.evq.length > EVQ_MAX) state.evq.splice(0, state.evq.length - EVQ_MAX);
+  persist(); sendEvents(type === 'directions');
+}
+// Directions were tapped: count it, with the distance when location is on, and remember which bathroom it was.
+function wentTo(id) {
+  const s = getStop(id);
+  if (!s) return;
+  const d = state.loc.status === 'on' ? Math.round(miles(state.loc, s) * 1609.344) : null;
+  state.trip = { id: s.id, sid: s.src === 'shared' ? s.id : null, name: s.name, lat: s.lat, lng: s.lng, d: d, at: Date.now() };
+  track('directions', { s: state.trip.sid, d: d });
+}
+
+/* ---- The stats page: for the people who run Runz, behind a passcode of its own.
+        Open it by adding #stats to the link, or by tapping the version line under the stops list five times. ---- */
+function loadStats(code) {
+  if (state.statsBusy || !code) return;
+  state.statsBusy = true; state.statsMsg = '';
+  if (state.sheet === 'stats') renderSheet();
+  api('rpc/runz_stats', { p_admin: code, p_days: 14 }).then(function (r) {
+    state.statsBusy = false;
+    if (r && r.ok) { state.stats = r; state.admin = code; state.adminDraft = ''; persist(); }
+    else {
+      state.stats = null;
+      if (r && r.error === 'passcode' && state.admin) { state.admin = ''; persist(); }
+      state.statsMsg = r && r.error === 'slow' ? 'Too many wrong tries. The stats page is locked until the top of the hour.'
+        : r && r.error === 'closed' ? 'The stats page has no passcode yet.' : 'That passcode didn’t match.';
+    }
+    if (state.sheet === 'stats') renderSheet();
+  }, function () {
+    state.statsBusy = false; state.statsMsg = 'Can’t reach Runz right now. Try again when you have signal.';
+    if (state.sheet === 'stats') renderSheet();
+  });
+}
+function openStats() {
+  if (!SHARED_ON || state.mode !== 'browse') return;
+  state.menu = false; state.statsMsg = ''; state.adminDraft = '';
+  openSheet('stats');
+  if (state.admin) loadStats(state.admin);
+}
+const STAT_ROWS = [['opens', 'App opens'], ['directions', 'Directions taps'], ['answers', 'Made-it answers'], ['saved', 'Runners saved'],
+  ['miles', 'Miles to the throne'], ['verifications', 'Verifications'], ['new_stops', 'New stops'], ['devices', 'Active phones']];
+function statsSheetHTML(head) {
+  const st = state.stats;
+  if (!st) return head('Runz stats') + '<div class="sheet-body">' +
+    '<p class="fine" style="margin-top:0">For the people who run Runz. Runners never see this page.</p>' +
+    '<label class="field"><span>Stats passcode</span><input id="a-code" type="password" maxlength="60" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" value="' +
+    esc(state.adminDraft) + '"></label>' +
+    '<p class="fine err" id="a-err" role="alert">' + esc(state.statsMsg) + '</p>' +
+    '<button class="primary" id="a-go" data-act="stats-go"' + (state.statsBusy ? ' disabled' : '') + '>' + (state.statsBusy ? 'Checking' : 'Show the numbers') + '</button></div>';
+  const num = (k, v) => { const n = Number(v) || 0; return '<td' + (n ? '' : ' class="z"') + '>' + (k === 'miles' ? n.toFixed(1) : String(n)) + '</td>'; };
+  const T = st.totals || {}, cols = ['today', 'week', 'month', 'all'];
+  const narrow = window.innerWidth < 350;        // the smallest phones get "12/27" in place of "Sun, Dec 27"
+  const dayName = (d) => new Date(d + 'T12:00:00').toLocaleDateString(undefined, narrow ? { month: 'numeric', day: 'numeric' } : { weekday: 'short', month: 'short', day: 'numeric' });
+  const S = st.stops || {};
+  return head('Runz stats') + '<div class="sheet-body">' +
+    '<table class="stt"><thead><tr><th></th><th>Today</th><th>7 days</th><th>30 days</th><th>All time</th></tr></thead><tbody>' +
+    STAT_ROWS.map((r) => '<tr><th>' + r[1] + '</th>' + cols.map((c) => num(r[0], (T[c] || {})[r[0]])).join('') + '</tr>').join('') + '</tbody></table>' +
+    '<p class="fine">Runners saved counts every “yes, I made it” after a directions tap. Miles to the throne adds up how far those runners were from the bathroom when they tapped. Days are New York days.</p>' +
+    '<p class="fine"><b>' + (S.total || 0) + ' bathrooms</b> on the map, ' + (S.verified || 0) + ' verified in the last 6 months. ' + (S.starter || 0) + ' came with the app, ' +
+    (S.runner || 0) + ' were dropped by runners, ' + (S.osm || 0) + ' were taken over from OpenStreetMap.</p>' +
+    '<h3 class="sub">Day by day</h3><p class="fine tight">Opens, directions taps, runners saved, verifications and active phones.</p>' +
+    '<table class="stt days"><thead><tr><th></th><th>Opens</th><th>Taps</th><th>Saved</th><th>Verified</th><th>Phones</th></tr></thead><tbody>' +
+    (st.days || []).map((d) => '<tr><th>' + esc(dayName(d.day)) + '</th>' + num('', d.opens) + num('', d.directions) + num('', d.saved) + num('', d.verifications) + num('', d.devices) + '</tr>').join('') +
+    '</tbody></table>' +
+    '<p class="fine"><button data-act="stats-refresh">' + (state.statsBusy ? 'Refreshing' : 'Refresh the numbers') + '</button></p>' +
+    '<p class="fine tight"><button data-act="stats-out">Forget the stats passcode on this phone</button></p></div>';
 }
 
 /* ================================================================
@@ -1254,8 +1369,8 @@ function cardHTML(s) {
   const verify = '<button class="btn vbtn' + (done ? ' vdone' : sh && nearNow(s) ? ' vnear' : '') + '" id="v-btn" data-act="verify" aria-pressed="' + done + '">' +
     icon('check', 18) + '<span class="lbl">' + (done ? 'Verified' : 'Verify') + '</span></button>';
   // A shared stop has four buttons in the row, so its directions button is the short "Go".
-  let actions = sh ? '<a class="btn go short" href="' + directionsURL(s) + '" target="_blank" rel="noopener" aria-label="Go: walking directions">' + icon('go', 18) + '<span class="lbl">Go</span></a>'
-    : '<a class="btn go" href="' + directionsURL(s) + '" target="_blank" rel="noopener">' + icon('go', 18) + 'Directions</a>';
+  let actions = sh ? '<a class="btn go short" data-go="' + esc(s.id) + '" href="' + directionsURL(s) + '" target="_blank" rel="noopener" aria-label="Go: walking directions">' + icon('go', 18) + '<span class="lbl">Go</span></a>'
+    : '<a class="btn go" data-go="' + esc(s.id) + '" href="' + directionsURL(s) + '" target="_blank" rel="noopener">' + icon('go', 18) + 'Directions</a>';
   if (sh) actions += verify + edit + armButton('remove', 'trash', 'Remove');
   else if (s.src === 'mine') actions += edit + armButton('delete', 'trash', 'Delete') + (SHARED_ON ? '<button class="btn" data-act="share">Share</button>' : '');
   else if (s.src === 'seed') actions += SHARED_ON ? '' : armButton('hide', 'hide', 'Hide');
@@ -1329,13 +1444,14 @@ function listRows(asLinks) {
       (verified(s) ? ', verified ' + lastText(s.vat) : '');
     const inner = stopBadge(s, 18) +
       '<span class="what"><b>' + esc(s.name) + '</b><span>' + esc(sub) + '</span></span>' + (on ? '<span class="d">' + distText(r.d) + '</span>' : '');
-    return asLinks ? '<a class="row" href="' + directionsURL(s) + '" target="_blank" rel="noopener">' + inner + '</a>'
+    return asLinks ? '<a class="row" data-go="' + esc(s.id) + '" href="' + directionsURL(s) + '" target="_blank" rel="noopener">' + inner + '</a>'
                    : '<button class="row" data-act="pick" data-id="' + esc(s.id) + '">' + inner + '</button>';
   }).join('');
 }
 function sheetHTML() {
   const head = (title) => '<div class="sheet-head"><h2>' + title + '</h2><button class="x" data-act="sheet-close" aria-label="Close">' + icon('close', 16) + '</button></div>';
   if (state.sheet === 'runs' || state.sheet === 'short' || state.sheet === 'sum') return runSheetHTML(head);
+  if (state.sheet === 'stats') return statsSheetHTML(head);
   if (state.sheet === 'list') {
     const hid = state.hidden.size, own = state.mine.length;
     if (SHARED_ON) return head(stops().length + ' stops') + '<div class="sheet-body">' + listRows(false) +
@@ -1344,7 +1460,8 @@ function sheetHTML() {
       (state.pass ? '<p class="fine">Adding stops as <b>' + esc(state.pass.nick) + '</b>. <button data-act="pass-forget">Sign out</button></p>'
         : '<p class="fine"><button data-act="pass-open">Enter the runner passcode</button> to add, fix or verify a stop.</p>') +
       (own ? '<p class="fine">' + own + (own > 1 ? ' stops are' : ' stop is') + ' only on this phone. <button data-act="share-all">Share ' + (own > 1 ? 'them' : 'it') + ' with everyone</button></p>' : '') +
-      '<p class="fine">Runz ' + VERSION + '. Map data from OpenStreetMap, served by OpenFreeMap.</p></div>';
+      '<p class="fine">Runz counts app opens and directions taps to see what is useful, without your name. It never stores where you are.</p>' +
+      '<p class="fine" id="ver" data-act="ver">Runz ' + VERSION + '. Map data from OpenStreetMap, served by OpenFreeMap.</p></div>';
     return head(stops().length + ' stops') + '<div class="sheet-body">' + listRows(false) +
       '<p class="fine"><span class="key"></span>Solid pins are stops you added. <span class="key o"></span>Outlined pins are starter stops and ' +
       'OpenStreetMap public toilets that no runner has checked yet.</p>' +
@@ -1392,7 +1509,7 @@ function renderSheet() {
   el.className = state.sheet && state.sheet !== 'list' && state.sheet !== 'help' ? 'is-form' : '';     // sheets with a text field stand clear of the keyboard
   el.innerHTML = open ? sheetHTML() : '';
   el.dataset.sheet = state.sheet || '';
-  if (open) el.setAttribute('aria-label', ({ list: 'All stops', help: 'Turn on location', pass: 'Runner passcode', runs: 'My Runz', short: 'Shortcuts', sum: 'Run summary' })[state.sheet] || 'Stop details');
+  if (open) el.setAttribute('aria-label', ({ list: 'All stops', help: 'Turn on location', pass: 'Runner passcode', runs: 'My Runz', short: 'Shortcuts', sum: 'Run summary', stats: 'Runz stats' })[state.sheet] || 'Stop details');
   if (was) { const now = el.querySelector('.sheet-body'); if (now) now.scrollTop = was; }   // a refresh keeps your place in the list
 }
 function openSheet(name) { state.sheet = name; renderSheet(); }
@@ -1569,6 +1686,15 @@ const actions = {
   share: function () { const id = state.sel; needPass(function () { shareLocal([id]); }); },
   'share-all': function () { needPass(function () { closeSheet(); shareLocal(state.mine.map((s) => s.id)); }); },
   'pass-open': function () { openPass(null); },
+  'stats-go': function () { const c = state.adminDraft.trim(); if (c) loadStats(c); },
+  'stats-refresh': function () { loadStats(state.admin); },
+  'stats-out': function () { state.admin = ''; state.stats = null; state.statsMsg = ''; state.adminDraft = ''; persist(); renderSheet(); },
+  // Five quick taps on the version line open the stats page (the Home Screen app has no address bar to type #stats into).
+  ver: function () {
+    const now = Date.now();
+    state.verTaps = state.verTaps.filter((t) => now - t < 3000).concat(now);
+    if (state.verTaps.length >= 5) { state.verTaps = []; closeSheet(); openStats(); }
+  },
   'a2hs-close': function () { state.a2hs.off = true; state.a2hsOn = false; persist(); renderDock(); },
   'a2hs-install': function () {
     const e = installEvt;
@@ -2594,7 +2720,13 @@ document.addEventListener('click', function (e) {
   if (el && actions[el.dataset.act]) { e.preventDefault(); actions[el.dataset.act](el); }
   else if (e.target.id === 'scrim' && state.sheet !== 'form' && state.sheet !== 'pass') closeSheet();
 });
+// A tap on a directions link: counted before the phone switches to the maps app.
+document.addEventListener('click', function (e) {
+  const a = e.target.closest && e.target.closest('a[data-go]');
+  if (a) wentTo(a.dataset.go);
+}, true);
 $('sheet').addEventListener('input', function (e) {
+  if (e.target.id === 'a-code') { state.adminDraft = e.target.value; return; }
   if (e.target.id === 'r-q') { state.rq = e.target.value; $('r-list').innerHTML = runRows('run-open', false); return; }   // only the list changes, so the keyboard stays up
   if (e.target.id === 't-mi') { $('t-msg').textContent = ''; return; }
   if (e.target.id === 's-name') {
@@ -2617,6 +2749,7 @@ $('sheet').addEventListener('keydown', function (e) {
   if (e.target.id === 'f-name' || e.target.id === 's-name' || e.target.id === 'r-q') { e.preventDefault(); e.target.blur(); }
   if (e.target.id === 't-mi') { e.preventDefault(); e.target.blur(); actions['s-turn'](); }
   if (e.target.id === 'p-code') { e.preventDefault(); const n = $('p-nick'); if (n) n.focus(); }
+  if (e.target.id === 'a-code') { e.preventDefault(); e.target.blur(); actions['stats-go'](); }
   if (e.target.id === 'p-nick') { e.preventDefault(); e.target.blur(); actions['pass-go'](); }
 });
 document.addEventListener('keydown', function (e) {
@@ -2641,7 +2774,8 @@ fitViewport();
 
 // Coming back to the app after the phone was locked: pick the GPS watch up again.
 document.addEventListener('visibilitychange', function () {
-  if (document.hidden) return;
+  if (document.hidden) { awayAt = Date.now(); return; }
+  if (awayAt && Date.now() - awayAt > 1800000) track('open'); else sendEvents();      // back after half an hour or more is a new visit
   if (state.wantLoc && state.loc.status !== 'denied') startLocation();
   if (SHARED_ON) { if (Date.now() - state.syncAt > 60000) pull(); flush(); }      // and pick up what other runners added
 });
@@ -2658,7 +2792,10 @@ renderTop(); renderDock();
 loadMapLibrary(0);
 if (SHARED_ON) {
   pull().then(flush);
-  window.addEventListener('online', function () { pull(); flush(); });
+  track('open');
+  window.addEventListener('online', function () { pull(); flush(); sendEvents(); });
+  if (location.hash === '#stats') openStats();
+  window.addEventListener('hashchange', function () { if (location.hash === '#stats') openStats(); });
   setInterval(function () { if (!document.hidden) { pull(); flush(); } }, 300000);
 }
 if (state.wantLoc) startLocation();
