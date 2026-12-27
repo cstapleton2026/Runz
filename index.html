@@ -374,6 +374,21 @@ button.crow:active{background:rgba(255,255,255,.05)}
 .kv span{flex:1;min-width:0;font:600 15px/1.3 var(--text);color:var(--chalk)}
 .kv b{font:800 18px/1.15 var(--round);color:var(--hivis);text-align:right;font-variant-numeric:tabular-nums;max-width:58%}
 .kv b small{display:block;font:600 12px/1.25 var(--text);color:var(--smoke);margin-top:3px}
+
+/* ---------- Crowns and thrones (2.1) ---------- */
+.thr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:9px}
+.thr .th{min-width:0;padding:6px 9px 7px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.thr small{display:block;font:600 11px/1.2 var(--text);color:var(--smoke)}
+.thr b{display:block;font:700 14px/1.25 var(--round);color:var(--hivis);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}
+.thr b.un{color:var(--smoke);font-weight:600}
+@media (max-height:600px){.card.rep .thr{display:none}}
+#deth small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.crn{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:8px}
+.crn span{min-width:0;padding:10px 4px 9px;border-radius:14px;text-align:center;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.crn b{display:block;font:800 20px/1 var(--round);color:var(--hivis);font-variant-numeric:tabular-nums}
+.crn .z b{color:var(--smoke)}
+.crn small{display:block;font:600 10.5px/1.2 var(--text);color:var(--smoke);margin-top:5px}
+@media (max-width:350px){.crn{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .where{display:flex;align-items:center;gap:10px;font-size:15px;font-variant-numeric:tabular-nums;color:rgba(245,246,242,.86)}
 .where .btn{margin-left:auto;height:42px}
 .row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 0;border-top:1px solid var(--line);min-height:60px}
@@ -427,7 +442,7 @@ noscript{position:fixed;inset:0;display:grid;place-items:center;padding:30px;tex
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="nomap" hidden></div>
 </div>
-<noscript>Runz 2.0 needs JavaScript turned on to show the map.</noscript>
+<noscript>Runz 2.1 needs JavaScript turned on to show the map.</noscript>
 
 <script>
 (function () {
@@ -436,7 +451,7 @@ noscript{position:fixed;inset:0;display:grid;place-items:center;padding:30px;tex
 /* ================================================================
    2. Config and starter data
    ================================================================ */
-const VERSION = '2.0';
+const VERSION = '2.1';
 const STORE_KEY = 'runz:v1';
 // Shared stops live in a small hosted database (Supabase). Both values are meant to be public: this key can
 // only read stops and call the passcode-checked functions, and the passcode itself is never in this file.
@@ -796,9 +811,12 @@ const state = {
     if (!m || typeof m !== 'object' || !(m.royalties >= 0) || typeof m.rank !== 'string') return null;
     return { at: Number(m.at) || 0, royalties: m.royalties | 0, rank: m.rank.slice(0, 20), next: m.next && typeof m.next.name === 'string' ? { name: m.next.name.slice(0, 20), at: m.next.at | 0 } : null,
       saved: m.saved | 0, adds: m.adds | 0, verifs: m.verifs | 0, club: typeof m.club === 'string' ? m.club.slice(0, 40) : '', clubId: m.clubId | 0,
-      clubPlace: m.clubPlace | 0, clubSize: m.clubSize | 0, cityPlace: m.cityPlace | 0, citySize: m.citySize | 0 };
+      clubPlace: m.clubPlace | 0, clubSize: m.clubSize | 0, cityPlace: m.cityPlace | 0, citySize: m.citySize | 0,
+      crowns: m.crowns && typeof m.crowns === 'object' ? { thrones: m.crowns.thrones | 0, founder: m.crowns.founder | 0, first_flush: m.crowns.first_flush | 0, last_call: m.crowns.last_call | 0, royal_flush: m.crowns.royal_flush | 0 } : null };
   })(saved.me),
   court: null, courtMsg: '',
+  // Crowns (section 4g): notices waiting to be shown ("You've been dethroned") and the highest one this phone has shown.
+  notes: [], seen: Number(saved.seen) > 0 ? Math.floor(Number(saved.seen)) : 0,
   exp: null,                 // the stop whose report controls were opened by hand
   ask: null,                 // "Did you make it?": { step: made | how | add | closed }
   rem: null,                 // the removal request being written
@@ -844,7 +862,7 @@ function persist() {
     stops: state.mine.map((s) => ({ id: s.id, name: s.name, notes: s.notes, lat: s.lat, lng: s.lng, kind: s.kind, access: s.access, createdAt: s.createdAt }))
   };
   if (SHARED_ON) { d.device = state.device; d.pass = state.pass; d.nick = state.nick; d.outbox = state.outbox; d.myv = state.myv;
-    d.evq = state.evq; d.trip = state.trip; if (state.admin) d.admin = state.admin; d.myop = state.myop; d.prof = state.prof; d.me = state.me; }
+    d.evq = state.evq; d.trip = state.trip; if (state.admin) d.admin = state.admin; d.myop = state.myop; d.prof = state.prof; d.me = state.me; d.seen = state.seen; }
   return store.save(d);
 }
 function nearest() {
@@ -966,7 +984,7 @@ function pull() {
     return part.length >= PAGE && rows.length < 50000 ? page(part[part.length - 1].id) : rows;
   });
   const frows = [];
-  const fpage = (after) => api('stop_facts?select=stop_id,status,status_at,status_by,rating_sum,rating_n,clean_n,busy_n&order=stop_id&limit=' + PAGE +
+  const fpage = (after) => api('stop_facts?select=stop_id,status,status_at,status_by,rating_sum,rating_n,clean_n,busy_n,founder,king,queen,monarch&order=stop_id&limit=' + PAGE +
     (after ? '&stop_id=gt.' + after : '')).then(function (part) {
     if (!Array.isArray(part)) throw new Error('bad facts');
     part.forEach((r) => frows.push(r));
@@ -1025,9 +1043,12 @@ function flush() {
       if (op.say) toast(r.same ? 'That one was already in Runz.' : op.say);
       if (r.mine) {                                 // a verification that counted: "That's your twelfth. Forty runners saved. Third in your club."
         keepMine(r.mine);
-        const line = mineLine(r.mine);
-        if (line) sayAfter(line);
-      }
+        const line = mineLine(r.mine), won = wonLine(r.won);
+        // a crown is said first, then just the count ("That's your twelfth.") and a rise in rank if there was one
+        if (won) sayAfter([won, r.mine.verifs >= 1 ? 'That’s your ' + nthWord(r.mine.verifs) + '.' : '',
+          r.mine.up && r.mine.rank && r.mine.rank.name ? 'You’ve risen to ' + r.mine.rank.name + '.' : ''].filter(Boolean).join(' '));
+        else if (line) sayAfter(line);
+      } else if (wonLine(r.won)) sayAfter(wonLine(r.won));      // a First Flush from a runner who had already verified today
       return flush();
     }
     if (why === 'passcode') {
@@ -1228,7 +1249,8 @@ const face = (n, size) => '<svg viewBox="0 0 24 24" width="' + size + '" height=
   '<path d="' + FACE_MOUTH[n - 1] + '" fill="none" stroke="#0B0C0E" stroke-width="1.9" stroke-linecap="round"/></svg>';
 
 const factFromRow = (r) => ({ st: r.status === 'open' || r.status === 'closed' ? r.status : null, sat: Date.parse(r.status_at) || 0, sby: String(r.status_by || '').slice(0, 20),
-  rs: Math.max(0, Number(r.rating_sum) || 0), rn: Math.max(0, Number(r.rating_n) || 0), cn: Math.max(0, Number(r.clean_n) || 0), bn: Math.max(0, Number(r.busy_n) || 0) });
+  rs: Math.max(0, Number(r.rating_sum) || 0), rn: Math.max(0, Number(r.rating_n) || 0), cn: Math.max(0, Number(r.clean_n) || 0), bn: Math.max(0, Number(r.busy_n) || 0),
+  fo: String(r.founder || '').slice(0, 20), kg: String(r.king || '').slice(0, 20), qn: String(r.queen || '').slice(0, 20), mn: String(r.monarch || '').slice(0, 20) });      // the Founder and who sits on the three thrones
 // The status to show for a stop: the newest of what the server knows and what this phone has said but not yet sent.
 function statusOf(s) {
   if (!s || s.src !== 'shared') return null;
@@ -1241,7 +1263,7 @@ function statusOf(s) {
 }
 const closedNow = (s) => { const x = statusOf(s); return !!x && x.st === 'closed'; };
 const statusText = (x) => (x.st === 'open' ? 'Open, confirmed ' : 'Reported closed ') + lastText(x.at) + (x.by ? ' by ' + esc(x.by) : '');
-const factsSig = (s) => { const f = state.facts.get(s.id), x = statusOf(s); return (x ? x.st + x.at : '') + (f ? 'r' + f.rs + '.' + f.rn + '.' + f.cn + '.' + f.bn : ''); };
+const factsSig = (s) => { const f = state.facts.get(s.id), x = statusOf(s); return (x ? x.st + x.at : '') + (f ? 'r' + f.rs + '.' + f.rn + '.' + f.cn + '.' + f.bn + '.' + (f.fo || '') + '.' + (f.kg || '') + '.' + (f.qn || '') + '.' + (f.mn || '') : ''); };
 
 function tooFar(s, what) {
   if (!fixOk()) {
@@ -1567,7 +1589,8 @@ function keepMine(m) {
   state.me = { at: Date.now(), royalties: m.royalties | 0, rank: m.rank && typeof m.rank.name === 'string' ? m.rank.name.slice(0, 20) : '',
     next: m.rank && m.rank.next && typeof m.rank.next.name === 'string' ? { name: m.rank.next.name.slice(0, 20), at: m.rank.next.at | 0 } : null,
     saved: m.saved | 0, adds: m.adds | 0, verifs: m.verifs | 0, club: typeof m.club === 'string' ? m.club.slice(0, 40) : '', clubId: m.club_id | 0,
-    clubPlace: m.club_place | 0, clubSize: m.club_size | 0, cityPlace: m.city_place | 0, citySize: m.city_size | 0 };
+    clubPlace: m.club_place | 0, clubSize: m.club_size | 0, cityPlace: m.city_place | 0, citySize: m.city_size | 0,
+    crowns: m.crowns && typeof m.crowns === 'object' ? { thrones: m.crowns.thrones | 0, founder: m.crowns.founder | 0, first_flush: m.crowns.first_flush | 0, last_call: m.crowns.last_call | 0, royal_flush: m.crowns.royal_flush | 0 } : null };
   persist();
 }
 let courtBusy = false;
@@ -1577,7 +1600,7 @@ function loadCourt(club) {
   api('rpc/runz_court', { p_code: state.pass.code, p_nick: state.pass.nick, p_device: state.device, p_club: club || null }).then(function (r) {
     courtBusy = false;
     if (r && r.ok) {
-      state.court = { at: Date.now(), clubs: Array.isArray(r.clubs) ? r.clubs : [], club: r.club && Array.isArray(r.club.runners) ? r.club : null, values: r.values || {} };
+      state.court = { at: Date.now(), clubs: Array.isArray(r.clubs) ? r.clubs : [], club: r.club && Array.isArray(r.club.runners) ? r.club : null, values: r.values || {}, kingdoms: Array.isArray(r.kingdoms) ? r.kingdoms : [] };
       keepMine(r.me);
       if (club && state.sheet === 'court') {          // a club was tapped: bring its runners into view
         renderSheet();
@@ -1623,6 +1646,7 @@ function courtSheetHTML(head) {
     '<h3 class="sub">Run clubs</h3>' +
     (c.clubs.length ? '<div class="crows" id="court-clubs">' + c.clubs.map(clubRow).join('') + '</div>'
       : '<p class="fine tight">No run club has claimed a place yet. Add yours under Edit profile, in My stats.</p>') +
+    kingdomsHTML() +
     (inside ? '<h3 class="sub" id="court-in">Inside ' + esc(inside.name) + '</h3><div class="crows" id="court-runners">' + inside.runners.map(runRow).join('') + '</div>'
       : c.clubs.length ? '<p class="fine">Tap a club to see its runners.' + (state.me && !state.me.club ? ' You are not in a run club yet: join one under Edit profile, in My stats.' : '') + '</p>' : '') +
     '<p class="fine">' + valuesLine() + '</p>' + courtFoot() + '</div>';
@@ -1641,9 +1665,79 @@ function meSheetHTML(head) {
     kv('Rank in run club', m.clubPlace ? nth(m.clubPlace) : 'None yet', m.clubPlace ? 'of ' + commas(m.clubSize) + ' in ' + esc(m.club) : 'Join a run club under Edit profile') +
     kv('Bathrooms added and verified', commas(m.adds) + ' added', commas(m.verifs) + ' verified') +
     kv('Citywide rank', m.cityPlace ? nth(m.cityPlace) : 'None yet', m.cityPlace ? 'of ' + commas(m.citySize) + plural(m.citySize, ' runner', ' runners') : '') +
+    (m.crowns ? crownsHTML(m) : '') +
     '<p class="fine">A runner saved is someone who tapped Directions to a bathroom you added or verified, and made it.</p>' +
     '<p class="fine tight">' + valuesLine() + '</p>' +
     '<p class="fine"><button data-act="prof-edit">Edit profile</button><button class="gap" data-act="court">The Royal Court</button></p>' + courtFoot() + '</div>';
+}
+
+/* ================================================================
+   4g. Crowns and thrones (2.1)
+   ================================================================
+   Each bathroom has three thrones, for King, Queen and Monarch: the runner with that title who verified it most in the
+   last 90 days sits on it, and the card shows who. The server decides all of it from verifications that counted, so the
+   0.1 mi and once-a-day rules hold for every crown. When a signed-in runner opens Runz it says hello to the server, which
+   answers with the runner's numbers and with anything they have to be told: "You've been dethroned". */
+const TITLE_KEYS = ['king', 'queen', 'monarch'];
+function thronesHTML(s) {
+  const f = state.facts.get(s.id) || {};
+  const seat = (label, name) => '<span class="th"><small>' + label + '</small><b' + (name ? '' : ' class="un"') + '>' + (name ? esc(name) : 'Unclaimed') + '</b></span>';
+  return '<div class="thr" role="group" aria-label="On the throne">' + seat('King', f.kg) + seat('Queen', f.qn) + seat('Monarch', f.mn) + '</div>';
+}
+// What a verification or a report just won, said in a breath.
+const WON = { founder: 'You founded this one.', throne: 'The throne is yours.', first_flush: 'First Flush: first to call it open today.', royal_flush: 'Royal Flush: five bathrooms in one run.' };
+function wonLine(won) {
+  return (Array.isArray(won) ? won : []).filter((k) => typeof k === 'string' && WON[k]).map((k) => WON[k]).join(' ');
+}
+// Hello: on opening Runz signed in, and after a long time away.
+let helloBusy = false;
+function hello() {
+  if (!SHARED_ON || !state.pass || helloBusy) return;
+  helloBusy = true;
+  api('rpc/runz_hello', { p_code: state.pass.code, p_nick: state.pass.nick, p_device: state.device, p_seen: state.seen || null }).then(function (r) {
+    helloBusy = false;
+    if (!(r && r.ok)) return;                      // a changed passcode is dealt with when the runner next does something
+    keepMine(r.me);
+    state.notes = (Array.isArray(r.notices) ? r.notices : []).filter((n) => n && n.kind === 'dethroned' && n.id > state.seen && typeof n.stop === 'string' && typeof n.stop_id === 'string').slice(-10);
+    renderDock();
+  }, function () { helloBusy = false; });
+}
+// "You've been dethroned": a banner above the strip, never over the map. It stays until it is closed or followed.
+function dethHTML() {
+  const list = state.notes;
+  if (!list.length || !state.pass || state.mode !== 'browse' || state.sel) return '';
+  const n = list[list.length - 1], more = list.length - 1, seat = ({ king: 'King’s', queen: 'Queen’s', monarch: 'Monarch’s' })[n.title] || '';
+  const what = n.by ? esc(n.by) + ' took the ' + seat + ' throne at ' + esc(n.stop) + '.' : 'Your 90 days at ' + esc(n.stop) + ' ran out. The ' + seat + ' throne is unclaimed.';
+  return '<div id="deth" class="bnr glass" role="alert"><i>' + icon('crown', 20) + '</i><div><b>You’ve been dethroned</b><small>' + what +
+    (more > 0 ? ' And at ' + more + plural(more, ' other bathroom.', ' other bathrooms.') : '') + '</small></div>' +
+    '<button class="inst" data-act="deth-go">See it</button>' +
+    '<button class="x" data-act="deth-close" aria-label="Got it">' + icon('close', 15) + '</button></div>';
+}
+function dethSeen() {
+  state.seen = state.notes.reduce((m, n) => Math.max(m, n.id | 0), state.seen);
+  state.notes = [];
+  persist();
+  hello();                                         // tells the server they were shown, so they are not sent again
+}
+const CROWNS = [['thrones', 'On the Throne'], ['founder', 'The Founder'], ['first_flush', 'First Flush'], ['last_call', 'Last Call'], ['royal_flush', 'Royal Flush']];
+function crownsHTML(m) {
+  const c = m.crowns || {};
+  return '<h3 class="sub">Crowns</h3><div class="crn">' + CROWNS.map((k) => '<span' + (c[k[0]] > 0 ? '' : ' class="z"') + '><b>' + commas(c[k[0]] || 0) + '</b><small>' + k[1] + '</small></span>').join('') + '</div>' +
+    '<p class="fine tight">On the Throne: the most verifications at a bathroom in the last 90 days, one throne each for King, Queen and Monarch. The Founder: the first ever to verify it. ' +
+    'First Flush: the first to report it open that day. Last Call: the last to verify it that day. Royal Flush: five bathrooms verified in one run.</p>';
+}
+function kingdomsHTML() {
+  const list = state.court && Array.isArray(state.court.kingdoms) ? state.court.kingdoms : [];
+  if (!list.length) return '';
+  const names = (a) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+  return '<h3 class="sub">Kingdoms</h3><div class="crows" id="court-kingdoms">' + list.map(function (k) {
+    const rulers = Array.isArray(k.rulers) ? k.rulers.map(String) : [], ruled = rulers.length === 1, held = k.held | 0, thrones = k.thrones | 0, top = k.top | 0;
+    return '<div class="crow"><span class="pl' + (ruled ? ' top' : '') + '">' + icon('crown', 18) + '</span><span class="t"><b>' + esc(String(k.name || '')) + '</b><small>' +
+      (ruled ? 'Ruled by ' + esc(rulers[0]) + ', with ' + top + ' of its ' + thrones + plural(thrones, ' throne', ' thrones')
+        : rulers.length ? 'Contested: ' + esc(names(rulers)) + ' hold ' + top + ' each'
+        : held ? 'Unclaimed: ' + held + plural(held, ' throne is', ' thrones are') + ' held, none by a run club' : 'Unclaimed: none of its ' + thrones + ' thrones is held yet') +
+      '</small></span></div>';
+  }).join('') + '</div><p class="fine tight">The run club holding the most thrones in a kingdom rules it.</p>';
 }
 
 /* ================================================================
@@ -1953,6 +2047,7 @@ function cardHTML(s) {
     : sh && s.editedBy && s.updatedAt > s.createdAt + 1000 ? 'Updated ' + ago(s.updatedAt) + ' by ' + esc(s.editedBy)
     : sh ? 'Added ' + ago(s.createdAt) + (s.by ? ' by ' + esc(s.by) : '')
     : s.createdAt ? 'Added ' + ago(s.createdAt) : 'Added by you') + '</span>');
+  if (sh && (state.facts.get(s.id) || {}).fo) tags.push('<span class="tag">Founder: ' + esc(state.facts.get(s.id).fo) + '</span>');
   const rep = sh && showReport(s);
   if (sh && !nearNow(s)) tags.push('<button class="tag act" data-act="rep-open">' + (state.exp === s.id ? 'Done rating' : 'Rate or report') + '</button>');
   const edit = '<button class="btn" data-act="edit" aria-label="Edit this stop">' + icon('edit', 18) + '</button>';
@@ -1973,7 +2068,7 @@ function cardHTML(s) {
     (state.loc.status === 'on' ? '<span class="d" id="card-d">' + distText(miles(state.loc, s)) + '</span>' : '') +
     '<button class="x" data-act="close" aria-label="Close">' + icon('close', 16) + '</button></div>' +
     '<h2>' + esc(s.name) + '</h2>' +
-    (sh ? '<p class="vline' + (verified(s) ? '' : ' off') + '">' + (verified(s) ? okMark(18) : '') + '<span>' + verifyText(s) + '</span></p>' + factsHTML(s) : '') +
+    (sh ? '<p class="vline' + (verified(s) ? '' : ' off') + '">' + (verified(s) ? okMark(18) : '') + '<span>' + verifyText(s) + '</span></p>' + factsHTML(s) + thronesHTML(s) : '') +
     (s.notes ? '<p class="notes">' + esc(s.notes) + '</p>' : '') +
     '<div class="tags">' + tags.join('') + '</div>' + (rep ? reportHTML(s) : '') +
     '<div class="actions' + (sh && state.armed === 'remove' ? ' tight' : '') + '">' + actions + '</div>' +
@@ -2019,7 +2114,7 @@ function updateHTML() {
 }
 function renderDock() {
   if (state.ask && (state.mode !== 'browse' || !state.trip)) state.ask = null;
-  $('pre').innerHTML = state.ask ? '' : updateHTML() || profAskHTML() || a2hsHTML();
+  $('pre').innerHTML = state.ask ? '' : updateHTML() || dethHTML() || profAskHTML() || a2hsHTML();
   const s = state.mode === 'browse' ? getStop(state.sel) : null;
   // "Did you make it?" takes the place of the strip or the card until it is answered or closed.
   $('slot').innerHTML = state.mode === 'build' ? buildSlotHTML() : state.mode === 'run' ? runCardHTML() : state.mode !== 'browse' ? '' : state.ask ? askHTML() : s ? cardHTML(s) : stripHTML();
@@ -2392,7 +2487,7 @@ const actions = {
     } catch (err) { renderDock(); }
   },
   'pass-cancel': closeSheet,
-  'pass-forget': function () { state.pass = null; state.me = null; state.court = null; persist(); renderSheet(); toast('Signed out. You can still see every stop.'); },
+  'pass-forget': function () { state.pass = null; state.me = null; state.court = null; state.notes = []; persist(); renderSheet(); toast('Signed out. You can still see every stop.'); },
   'pass-go': function () {
     const d = state.passDraft;
     if (!d || state.passBusy) return;
@@ -2411,6 +2506,7 @@ const actions = {
       state.passBusy = false;
       state.pass = { code: code, nick: nick }; state.nick = nick; state.prof = profFrom(r.profile); clubsAt = 0;
       persist();
+      hello();
       const next = state.after;
       closeSheet();
       if (next) next(); else toast('You’re in. Stops you add show up for everyone.');
@@ -3343,6 +3439,8 @@ Object.assign(actions, {
     if (state.mode === 'browse' || state.mode === 'run') needPass(function () { openCourt('me'); });
   },
   'court-club': function (el) { loadCourt(Number(el.dataset.id) || null); },
+  'deth-go': function () { const n = state.notes[state.notes.length - 1], id = n && n.stop_id; dethSeen(); if (id && getStop(id)) select(id); else renderDock(); },
+  'deth-close': function () { dethSeen(); renderDock(); },
   'court-refresh': function () { loadCourt(state.court && state.court.club ? state.court.club.id : null); renderSheet(); },
   band: function (el) { state.rf = el.dataset.key; renderSheet(); },
   'run-open': function (el) { if (state.mode !== 'build') openRun(el.dataset.id); },
@@ -3488,7 +3586,7 @@ fitViewport();
 // Coming back to the app after the phone was locked: pick the GPS watch up again.
 document.addEventListener('visibilitychange', function () {
   if (document.hidden) { awayAt = Date.now(); return; }
-  if (awayAt && Date.now() - awayAt > 1800000) track('open'); else sendEvents();      // back after half an hour or more is a new visit
+  if (awayAt && Date.now() - awayAt > 1800000) { track('open'); hello(); } else sendEvents();      // back after half an hour or more is a new visit
   if (state.wantLoc && state.loc.status !== 'denied') startLocation();
   if (SHARED_ON) { if (Date.now() - state.syncAt > 60000) pull(); flush(); }      // and pick up what other runners added
   maybeAsk();                                                                      // back from the maps app: "Did you make it?"
@@ -3508,6 +3606,7 @@ loadMapLibrary(0);
 if (SHARED_ON) {
   pull().then(flush);
   track('open');
+  hello();
   window.addEventListener('online', function () { pull(); flush(); sendEvents(); });
   if (location.hash === '#stats') openStats();
   maybeAsk();
