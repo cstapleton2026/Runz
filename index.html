@@ -328,7 +328,7 @@ noscript{position:fixed;inset:0;display:grid;place-items:center;padding:30px;tex
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="nomap" hidden></div>
 </div>
-<noscript>Runz 1.4 needs JavaScript turned on to show the map.</noscript>
+<noscript>Runz 1.5 needs JavaScript turned on to show the map.</noscript>
 
 <script>
 (function () {
@@ -337,7 +337,7 @@ noscript{position:fixed;inset:0;display:grid;place-items:center;padding:30px;tex
 /* ================================================================
    2. Config and starter data
    ================================================================ */
-const VERSION = '1.4';
+const VERSION = '1.5';
 const STORE_KEY = 'runz:v1';
 // Shared stops live in a small hosted database (Supabase). Both values are meant to be public: this key can
 // only read stops and call the passcode-checked functions, and the passcode itself is never in this file.
@@ -629,6 +629,7 @@ function makeStop(o, src) {
     s.vn = Math.max(0, Math.floor(Number(o.vn) || 0));     // verifications that counted
     s.vat = s.vn ? Number(o.vat) || 0 : 0;                 // when the last one was
     s.vby = String(o.vby || '').trim().slice(0, 20);       // and the runner who made it
+    s.source = o.source === 'osm' || o.source === 'starter' ? o.source : 'runner';      // where it came from; OpenStreetMap data has to stay tellable from ours
   }
   s.west = westOfHudson(s);
   return s;
@@ -724,10 +725,10 @@ function nearest() {
    lets Runz work with no signal mid-run. */
 const PAGE = 1000;                      // Supabase hands back at most 1,000 rows per request by default
 const plain = (s) => ({ id: s.id, name: s.name, notes: s.notes, lat: s.lat, lng: s.lng, kind: s.kind, access: s.access,
-  createdAt: s.createdAt, updatedAt: s.updatedAt, by: s.by, editedBy: s.editedBy, starter: s.starter, vn: s.vn, vat: s.vat, vby: s.vby });
+  createdAt: s.createdAt, updatedAt: s.updatedAt, by: s.by, editedBy: s.editedBy, starter: s.starter, vn: s.vn, vat: s.vat, vby: s.vby, source: s.source });
 const fromRow = (r) => makeStop({ id: r.id, name: r.name, notes: r.notes, lat: r.lat, lng: r.lng, kind: r.kind, access: r.access,
   createdAt: Date.parse(r.created_at) || 0, updatedAt: Date.parse(r.updated_at) || 0, by: r.added_by, editedBy: r.edited_by, starter: r.starter,
-  vn: r.verify_count, vat: Date.parse(r.verified_at) || 0, vby: r.verified_by }, 'shared');
+  vn: r.verify_count, vat: Date.parse(r.verified_at) || 0, vby: r.verified_by, source: r.source }, 'shared');
 function newId(n) {
   const abc = 'abcdefghijklmnopqrstuvwxyz0123456789', buf = new Uint8Array(n);
   if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(buf); else for (let i = 0; i < n; i++) buf[i] = Math.random() * 256;
@@ -757,7 +758,7 @@ function applyOp(op) {
   }
   const cur = state.shared.get(op.stop.id);
   const s = makeStop(Object.assign({}, op.stop, cur
-    ? { createdAt: cur.createdAt, by: cur.by, editedBy: op.who, updatedAt: op.at, starter: false, pending: true, vn: cur.vn, vat: cur.vat, vby: cur.vby }
+    ? { createdAt: cur.createdAt, by: cur.by, editedBy: op.who, updatedAt: op.at, starter: false, pending: true, vn: cur.vn, vat: cur.vat, vby: cur.vby, source: cur.source }
     : { by: op.who, editedBy: '', updatedAt: op.stop.createdAt, starter: false, pending: true }), 'shared');
   if (s) state.shared.set(s.id, s);
 }
@@ -804,7 +805,7 @@ function pull() {
   if (!SHARED_ON) return Promise.resolve(false);
   if (pulling) return pulling;
   const rows = [];
-  const page = (after) => api('stops?select=id,name,notes,lat,lng,kind,access,starter,added_by,edited_by,created_at,updated_at,verify_count,verified_at,verified_by&order=id&limit=' + PAGE +
+  const page = (after) => api('stops?select=id,name,notes,lat,lng,kind,access,starter,added_by,edited_by,created_at,updated_at,verify_count,verified_at,verified_by,source&order=id&limit=' + PAGE +
     (after ? '&id=gt.' + after : '')).then(function (part) {
     if (!Array.isArray(part)) throw new Error('bad list');
     part.forEach((r) => rows.push(r));
@@ -833,6 +834,7 @@ function flush() {
   if (op.t === 'save') {
     const s = op.stop;
     body.p_stop = { id: s.id, name: s.name, notes: s.notes, lat: s.lat, lng: s.lng, kind: s.kind, access: s.access, created_ms: s.createdAt };
+    if (s.source === 'osm') body.p_stop.source = 'osm';        // taken over from an OpenStreetMap toilet with "Add to Runz"
   } else body.p_id = op.id;
   if (op.t === 'verify') { body.p_dist = op.dist; body.p_at_ms = op.at; }      // the distance the phone measured and when; never where it was
   flushing = true;
@@ -1511,7 +1513,7 @@ const actions = {
   },
   adopt: function () {
     const s = getStop(state.sel);
-    if (s) needPass(function () { openForm({ name: s.name === 'Public toilet' ? '' : s.name, notes: '', kind: 'public', access: 'free', lat: s.lat, lng: s.lng }); });
+    if (s) needPass(function () { openForm({ name: s.name === 'Public toilet' ? '' : s.name, notes: '', kind: 'public', access: 'free', lat: s.lat, lng: s.lng, source: 'osm' }); });
   },
   remove: function () {
     needPass(function () {
@@ -1577,7 +1579,7 @@ const actions = {
       endDraft();
       queue({ t: 'save', say: old ? 'Stop updated for everyone' : here <= VERIFY_M ? 'Stop added and verified' : 'Stop shared with everyone',
         stop: { id: id, name: name.slice(0, 60), notes: String(d.notes || '').trim().slice(0, 240), lat: d.lat, lng: d.lng, kind: d.kind, access: d.access,
-          createdAt: old ? old.createdAt : Date.now() } });
+          createdAt: old ? old.createdAt : Date.now(), source: !old && d.source === 'osm' ? 'osm' : undefined } });
       if (here <= VERIFY_M && state.pass) { state.myv[id] = dayKey(Date.now()); queue({ t: 'verify', id: id, dist: Math.round(here) }); }
       select(id);
       if (!old && !fresh && state.loc.status === 'on' && state.pass) waitForFix(id, true);      // the last fix is old: ask again, then verify if the runner is here
