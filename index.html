@@ -346,6 +346,9 @@ textarea{resize:none;height:88px}
 .chip{height:44px;padding:0 15px;border-radius:22px;border:1px solid var(--line);background:rgba(255,255,255,.05);
   font:600 15px/1 var(--round);display:inline-flex;align-items:center;gap:7px;transition:transform .12s}
 .chip[aria-pressed=true]{background:var(--hivis);border-color:var(--hivis);color:var(--ink)}
+#club-new{margin-top:10px}
+.fine .gap{margin-left:14px}
+@media (max-width:350px){#pask small{display:none}}
 .where{display:flex;align-items:center;gap:10px;font-size:15px;font-variant-numeric:tabular-nums;color:rgba(245,246,242,.86)}
 .where .btn{margin-left:auto;height:42px}
 .row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 0;border-top:1px solid var(--line);min-height:60px}
@@ -399,7 +402,7 @@ noscript{position:fixed;inset:0;display:grid;place-items:center;padding:30px;tex
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="nomap" hidden></div>
 </div>
-<noscript>Runz 1.8 needs JavaScript turned on to show the map.</noscript>
+<noscript>Runz 1.9 needs JavaScript turned on to show the map.</noscript>
 
 <script>
 (function () {
@@ -408,7 +411,7 @@ noscript{position:fixed;inset:0;display:grid;place-items:center;padding:30px;tex
 /* ================================================================
    2. Config and starter data
    ================================================================ */
-const VERSION = '1.8';
+const VERSION = '1.9';
 const STORE_KEY = 'runz:v1';
 // Shared stops live in a small hosted database (Supabase). Both values are meant to be public: this key can
 // only read stops and call the passcode-checked functions, and the passcode itself is never in this file.
@@ -477,6 +480,7 @@ const GLYPH = {
 const ICON = {
   locate: '<path d="M20.4 3.6 3.9 10.4a.8.8 0 0 0 .1 1.5l6.2 1.9 1.9 6.2a.8.8 0 0 0 1.5.1z" fill="currentColor" stroke="none"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  crown: '<path d="M4.5 18.5h15M5.2 15.5 3.5 7.5l5 3.6L12 5.5l3.5 5.6 5-3.6-1.7 8z"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
   go: '<path d="M7 17 17 7M9 7h8v8"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/>',
@@ -754,6 +758,13 @@ const state = {
     Object.keys(o && typeof o === 'object' ? o : {}).slice(-400).forEach(function (k) { if (o[k] && typeof o[k] === 'object') out[k] = o[k]; });
     return out;
   })(saved.myop),
+  // Profiles (section 4e): this phone's title and run club, whether the two questions have been put to it, the clubs
+  // to pick from, and the profile sheet's draft.
+  prof: (function (p) {
+    p = p && typeof p === 'object' ? p : {};
+    return { title: p.title === 'king' || p.title === 'queen' || p.title === 'monarch' ? p.title : '', club: typeof p.club === 'string' ? p.club.slice(0, 40) : '', asked: !!p.asked };
+  })(saved.prof),
+  clubs: [], profDraft: null,
   exp: null,                 // the stop whose report controls were opened by hand
   ask: null,                 // "Did you make it?": { step: made | how | add | closed }
   rem: null,                 // the removal request being written
@@ -799,7 +810,7 @@ function persist() {
     stops: state.mine.map((s) => ({ id: s.id, name: s.name, notes: s.notes, lat: s.lat, lng: s.lng, kind: s.kind, access: s.access, createdAt: s.createdAt }))
   };
   if (SHARED_ON) { d.device = state.device; d.pass = state.pass; d.nick = state.nick; d.outbox = state.outbox; d.myv = state.myv;
-    d.evq = state.evq; d.trip = state.trip; if (state.admin) d.admin = state.admin; d.myop = state.myop; }
+    d.evq = state.evq; d.trip = state.trip; if (state.admin) d.admin = state.admin; d.myop = state.myop; d.prof = state.prof; }
   return store.save(d);
 }
 function nearest() {
@@ -1005,17 +1016,18 @@ function needPass(fn) { if (!SHARED_ON || state.pass) fn(); else openPass(fn); }
 function openPass(next, msg) {
   // Never pull a sheet out from under someone who is placing or typing a stop: say it and ask later.
   if (state.mode !== 'browse' || (state.sheet && state.sheet !== 'list')) { if (msg) toast(msg); return; }
-  state.passDraft = { code: '', nick: state.nick };
+  state.passDraft = Object.assign(picksOf(), { code: '', nick: state.nick });
   state.passMsg = msg || ''; state.passBusy = false;
   openSheet('pass');
   state.after = next || null;
   passReady();
+  loadClubs();
   const el = $('p-code');
   if (el) { try { el.focus({ preventScroll: true }); } catch (e) {} }
 }
 function passReady() {
   const d = state.passDraft, b = $('p-go');
-  if (b && d) { b.disabled = state.passBusy || !d.code.trim() || d.nick.trim().length < 2; b.textContent = state.passBusy ? 'Checking' : 'Continue'; }
+  if (b && d) { b.disabled = state.passBusy || !d.code.trim() || d.nick.trim().length < 2 || !picksOK(d); b.textContent = state.passBusy ? 'Checking' : 'Continue'; }
 }
 function passSay(msg) { state.passBusy = false; const el = $('p-err'); if (el) el.textContent = msg; passReady(); }
 
@@ -1356,6 +1368,119 @@ function sendRemoval() {
     d.busy = false; d.msg = 'Can’t send right now. Try again when you have signal.';
     if (state.sheet === 'removal') renderSheet();
   });
+}
+
+/* ================================================================
+   4e. Profiles (1.9): run club and title, on top of the sign-in
+   ================================================================
+   The sign-in sheet asks two more things: the runner's run club (pick one or add one) and a title: King, Queen or
+   Monarch, the runner's own pick. Nothing else about the runner is asked for or kept. The server ties the answers to
+   this phone's anonymous id, the same id every stop it added and every verification it made already carries, so the
+   profile starts with that history and keeps it when the name, club or title changes. */
+const TITLES = { king: 'King', queen: 'Queen', monarch: 'Monarch' };
+const CLUB_CHIPS = 12;                  // the biggest clubs get a chip each; any other club is joined by typing its name
+const clubKey = (s) => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+const pickDraft = () => state.sheet === 'pass' ? state.passDraft : state.sheet === 'profile' ? state.profDraft : null;
+const picksOK = (d) => !!d && !!TITLES[d.title] && (d.cmode === 'none' || (d.cmode === 'pick' && !!d.club) || (d.cmode === 'new' && clubKey(d.newClub).length >= 2));
+const clubOf = (d) => d.cmode === 'pick' ? d.club : d.cmode === 'new' ? String(d.newClub || '').trim().replace(/\s+/g, ' ').slice(0, 40) : '';
+const profFrom = (p) => ({ title: p && TITLES[p.title] ? p.title : '', club: p && typeof p.club === 'string' ? p.club.slice(0, 40) : '', asked: true });
+// What the two pickers start on: the answers this phone already gave, or nothing yet.
+const picksOf = () => ({ title: state.prof.title, cmode: state.prof.club ? 'pick' : state.prof.asked ? 'none' : '', club: state.prof.club, newClub: '' });
+
+let clubsAt = 0;
+function loadClubs() {
+  if (!SHARED_ON || Date.now() - clubsAt < 60000) return;
+  clubsAt = Date.now();
+  api('clubs?select=id,name,members&order=members.desc,name.asc&limit=200').then(function (rows) {
+    if (!Array.isArray(rows)) return;
+    state.clubs = rows.filter((c) => c && typeof c.name === 'string' && c.name.trim()).map((c) => ({ name: c.name.slice(0, 40), n: c.members | 0 }));
+    const box = $('club-chips'), d = pickDraft();
+    if (box && d) box.innerHTML = clubChips(d);        // only the chips change, so a keyboard that is up stays up
+  }, function () { clubsAt = 0; });
+}
+function clubChips(d) {
+  const list = state.clubs.slice(0, CLUB_CHIPS);
+  if (d.cmode === 'pick' && d.club && !list.some((c) => clubKey(c.name) === clubKey(d.club))) list.unshift({ name: d.club });
+  return list.map((c) => '<button type="button" class="chip" data-act="club-pick" data-name="' + esc(c.name) + '" aria-pressed="' +
+    (d.cmode === 'pick' && clubKey(c.name) === clubKey(d.club)) + '">' + esc(c.name) + '</button>').join('') +
+    '<button type="button" class="chip" data-act="club-none" aria-pressed="' + (d.cmode === 'none') + '">No club</button>' +
+    '<button type="button" class="chip" data-act="club-new" aria-pressed="' + (d.cmode === 'new') + '">' + icon('plus', 15) + 'Add a club</button>';
+}
+function picksHTML(d) {
+  return '<div class="field"><span>Run club</span><div class="chips" id="club-chips">' + clubChips(d) + '</div>' +
+    '<input id="club-new" type="text" maxlength="40" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Club name" aria-label="Club name" value="' +
+    esc(d.newClub || '') + '"' + (d.cmode === 'new' ? '' : ' hidden') + '></div>' +
+    '<div class="field"><span>Title</span><div class="chips" id="title-chips">' + Object.keys(TITLES).map((k) => '<button type="button" class="chip" data-act="title-pick" data-key="' + k +
+    '" aria-pressed="' + (d.title === k) + '">' + TITLES[k] + '</button>').join('') + '</div></div>' +
+    '<p class="fine tight">Pick whichever title you like. You can change both later.</p>';
+}
+const PICK_HINT = 'Pick a run club and a title to continue.';
+function picksChanged() {
+  if (state.sheet === 'pass') {
+    const el = $('p-err');
+    if (el && el.textContent === PICK_HINT && picksOK(state.passDraft)) el.textContent = '';      // both answered: the reminder has done its job
+    return passReady();
+  }
+  const b = $('pr-go'), d = state.profDraft;
+  if (b && d) { b.disabled = d.busy || !profReady(d); b.textContent = d.busy ? 'Saving' : 'Save'; }
+}
+function setClub(el, mode) {
+  const d = pickDraft();
+  if (!d) return;
+  d.cmode = mode; d.club = mode === 'pick' ? el.dataset.name : '';
+  el.parentNode.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c === el)));
+  const box = $('club-new');
+  if (box) { box.hidden = mode !== 'new'; if (mode === 'new') { try { box.focus(); } catch (e) {} } }
+  picksChanged();
+}
+const profReady = (d) => !!d && d.nick.trim().length >= 2 && picksOK(d);
+const profWhy = (why) => why === 'closed' ? 'Editing is switched off right now.'
+  : why === 'slow' ? 'Too many new clubs were added today. Pick one from the list, or choose No club for now.'
+  : why === 'invalid' ? 'Check the names: 2 to 20 characters for yours, 2 to 40 for a club.' : '';
+
+// For people who signed in before 1.9: a small banner asks the two new questions once. It never covers the map.
+function profAskHTML() {
+  if (!SHARED_ON || !state.pass || state.prof.asked || state.mode !== 'browse' || state.sel) return '';
+  return '<div id="pask" class="bnr glass" role="note"><i>' + icon('crown', 20) + '</i><div><b>Two quick questions</b><small>Your run club and your title.</small></div>' +
+    '<button class="inst" data-act="prof-ask">Answer</button>' +
+    '<button class="x" data-act="prof-skip" aria-label="Don’t ask again">' + icon('close', 15) + '</button></div>';
+}
+function openProfile(asking) {
+  if (!state.pass || state.mode !== 'browse') return;
+  state.profDraft = Object.assign(picksOf(), { nick: state.pass.nick, busy: false, msg: '', asking: !!asking });
+  openSheet('profile');
+  loadClubs();
+}
+function profileSheetHTML() {
+  const d = state.profDraft;
+  return '<div class="sheet-head"><button class="link" data-act="prof-cancel">Cancel</button><h2 style="text-align:center">Your profile</h2>' +
+    '<button class="link save" id="pr-go" data-act="prof-save"' + (profReady(d) && !d.busy ? '' : ' disabled') + '>Save</button></div>' +
+    '<div class="sheet-body">' + (d.asking ? '<p class="fine" style="margin-top:6px">Two quick questions, asked once: your run club and your title.</p>' : '') +
+    '<label class="field"' + (d.asking ? '' : ' style="margin-top:6px"') + '><span>Your name</span><input id="pr-nick" type="text" maxlength="20" autocomplete="off" autocapitalize="words" enterkeyhint="done" value="' +
+    esc(d.nick) + '"></label>' + picksHTML(d) +
+    '<p class="fine err" id="pr-err" role="alert">' + esc(d.msg) + '</p>' +
+    '<p class="fine">Everything you have added and verified stays with you when you change these.</p></div>';
+}
+function saveProfile() {
+  const d = state.profDraft;
+  if (!d || d.busy || !profReady(d) || !state.pass) return;
+  const nick = d.nick.trim().slice(0, 20), say = function (msg) { d.busy = false; d.msg = msg; const el = $('pr-err'); if (el) el.textContent = msg; picksChanged(); };
+  d.busy = true; say(''); d.busy = true; picksChanged();
+  api('rpc/runz_profile', { p_code: state.pass.code, p_nick: nick, p_device: state.device, p_set: true, p_club: clubOf(d), p_title: d.title }).then(function (r) {
+    if (state.profDraft !== d) return;
+    if (r && r.ok) {
+      state.pass = { code: state.pass.code, nick: nick }; state.nick = nick; state.prof = profFrom(r.profile);
+      clubsAt = 0;                                   // a club may be new, or have one more runner
+      persist(); closeSheet(); state.profDraft = null;
+      renderDock(); toast('Profile saved.');
+      return;
+    }
+    if (r && r.error === 'passcode') {
+      state.pass = null; state.profDraft = null; persist(); closeSheet();
+      return openPass(null, 'The passcode has changed. Enter the new one to carry on.');
+    }
+    say(profWhy(r && r.error) || 'That could not be saved. Try again.');
+  }, function () { if (state.profDraft === d) say('Can’t save right now. Try again when you have signal.'); });
 }
 
 /* ================================================================
@@ -1731,7 +1856,7 @@ function updateHTML() {
 }
 function renderDock() {
   if (state.ask && (state.mode !== 'browse' || !state.trip)) state.ask = null;
-  $('pre').innerHTML = state.ask ? '' : updateHTML() || a2hsHTML();
+  $('pre').innerHTML = state.ask ? '' : updateHTML() || profAskHTML() || a2hsHTML();
   const s = state.mode === 'browse' ? getStop(state.sel) : null;
   // "Did you make it?" takes the place of the strip or the card until it is answered or closed.
   $('slot').innerHTML = state.mode === 'build' ? buildSlotHTML() : state.mode === 'run' ? runCardHTML() : state.mode !== 'browse' ? '' : state.ask ? askHTML() : s ? cardHTML(s) : stripHTML();
@@ -1781,12 +1906,15 @@ function sheetHTML() {
   if (state.sheet === 'runs' || state.sheet === 'short' || state.sheet === 'sum') return runSheetHTML(head);
   if (state.sheet === 'stats') return statsSheetHTML(head);
   if (state.sheet === 'removal' && state.rem) return removalSheetHTML();
+  if (state.sheet === 'profile' && state.profDraft) return profileSheetHTML();
   if (state.sheet === 'list') {
     const hid = state.hidden.size, own = state.mine.length;
     if (SHARED_ON) return head(stops().length + ' stops') + '<div class="sheet-body">' + listRows(false) +
       '<p class="fine">' + okMark(15) + 'A runner stood within 0.1 mi and verified it in the last 6 months. To verify a bathroom, open it when you’re there and tap Verify.</p>' +
       '<p class="fine" id="sync-line">' + syncLine() + '</p>' +
-      (state.pass ? '<p class="fine">Adding stops as <b>' + esc(state.pass.nick) + '</b>. <button data-act="pass-forget">Sign out</button></p>'
+      (state.pass ? '<p class="fine" id="who">Adding stops as <b>' + esc(state.pass.nick) + '</b>' +
+        (state.prof.title || state.prof.club ? ' (' + [TITLES[state.prof.title], state.prof.club].filter(Boolean).map(esc).join(', ') + ')' : '') +
+        '. <button data-act="prof-edit">Edit profile</button><button class="gap" data-act="pass-forget">Sign out</button></p>'
         : '<p class="fine"><button data-act="pass-open">Enter the runner passcode</button> to add, fix or verify a stop.</p>') +
       (own ? '<p class="fine">' + own + (own > 1 ? ' stops are' : ' stop is') + ' only on this phone. <button data-act="share-all">Share ' + (own > 1 ? 'them' : 'it') + ' with everyone</button></p>' : '') +
       '<p class="fine">Runz counts app opens and directions taps to see what is useful, without your name. It never stores where you are.</p>' +
@@ -1814,7 +1942,7 @@ function sheetHTML() {
       (isIOS && !standalone ? '<p class="fine" id="p-home">Planning to add Runz to your Home Screen? Do that first. The Home Screen app keeps its own sign-in, so you would enter this again there.</p>' : '') +
       '<label class="field"><span>Passcode</span><input id="p-code" type="text" maxlength="40" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" value="' + esc(d.code) + '"></label>' +
       '<p class="fine err" id="p-err" role="alert">' + esc(state.passMsg) + '</p>' +
-      '<label class="field"><span>Your name</span><input id="p-nick" type="text" maxlength="20" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Shown on stops you add" value="' + esc(d.nick) + '"></label></div>';
+      '<label class="field"><span>Your name</span><input id="p-nick" type="text" maxlength="20" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Shown on stops you add" value="' + esc(d.nick) + '"></label>' + picksHTML(d) + '</div>';
   }
   if (state.sheet === 'form') {
     const d = state.draft, chip = (group, key, text, on, ic) => '<button type="button" class="chip" data-act="chip" data-group="' + group + '" data-key="' + key +
@@ -1838,7 +1966,7 @@ function renderSheet() {
   el.className = state.sheet && state.sheet !== 'list' && state.sheet !== 'help' ? 'is-form' : '';     // sheets with a text field stand clear of the keyboard
   el.innerHTML = open ? sheetHTML() : '';
   el.dataset.sheet = state.sheet || '';
-  if (open) el.setAttribute('aria-label', ({ list: 'All stops', help: 'Turn on location', pass: 'Runner passcode', runs: 'My Runz', short: 'Shortcuts', sum: 'Run summary', stats: 'Runz stats', removal: 'Request removal' })[state.sheet] || 'Stop details');
+  if (open) el.setAttribute('aria-label', ({ list: 'All stops', help: 'Turn on location', pass: 'Runner passcode', runs: 'My Runz', short: 'Shortcuts', sum: 'Run summary', stats: 'Runz stats', removal: 'Request removal', profile: 'Your profile' })[state.sheet] || 'Stop details');
   if (was) { const now = el.querySelector('.sheet-body'); if (now) now.scrollTop = was; }   // a refresh keeps your place in the list
 }
 function openSheet(name) { state.sheet = name; renderSheet(); }
@@ -2017,6 +2145,22 @@ const actions = {
   share: function () { const id = state.sel; needPass(function () { shareLocal([id]); }); },
   'share-all': function () { needPass(function () { closeSheet(); shareLocal(state.mine.map((s) => s.id)); }); },
   'pass-open': function () { openPass(null); },
+  // the two profile questions: in the sign-in sheet and in the profile sheet
+  'club-pick': function (el) { setClub(el, 'pick'); },
+  'club-none': function (el) { setClub(el, 'none'); },
+  'club-new': function (el) { setClub(el, 'new'); },
+  'title-pick': function (el) {
+    const d = pickDraft();
+    if (!d) return;
+    d.title = el.dataset.key;
+    el.parentNode.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c === el)));
+    picksChanged();
+  },
+  'prof-ask': function () { openProfile(true); },
+  'prof-skip': function () { state.prof.asked = true; persist(); renderDock(); toast('No problem. They are under Edit profile, in the list of stops.'); },
+  'prof-edit': function () { openProfile(false); },
+  'prof-cancel': function () { state.profDraft = null; closeSheet(); },
+  'prof-save': saveProfile,
   // one-tap reports, from a card or from the "Did you make it?" prompt
   'st-open': function (el) { report(el.closest('.rpanel').dataset.id, { status: 'open' }); },
   'st-closed': function (el) { report(el.closest('.rpanel').dataset.id, { status: 'closed' }); },
@@ -2088,12 +2232,18 @@ const actions = {
     if (!d || state.passBusy) return;
     const code = d.code.trim(), nick = d.nick.trim().slice(0, 20);
     if (!code || nick.length < 2) return;
+    if (!picksOK(d)) {                             // "done" on the keyboard with the two questions still open
+      passSay(PICK_HINT);
+      const t = $('title-chips'); if (t && t.scrollIntoView) t.scrollIntoView({ block: 'nearest' });
+      return;
+    }
     state.passBusy = true; passSay(''); state.passBusy = true; passReady();
-    api('rpc/runz_check', { p_code: code }).then(function (r) {
+    // one request checks the passcode and saves the name, club and title for this phone
+    api('rpc/runz_profile', { p_code: code, p_nick: nick, p_device: state.device, p_set: true, p_club: clubOf(d), p_title: d.title }).then(function (r) {
       if (state.sheet !== 'pass') { state.passBusy = false; return; }
-      if (!(r && r.ok)) return passSay(r && r.error === 'closed' ? 'Editing is switched off right now.' : 'That passcode didn’t match. Check it and try again.');
+      if (!(r && r.ok)) return passSay(profWhy(r && r.error) || 'That passcode didn’t match. Check it and try again.');
       state.passBusy = false;
-      state.pass = { code: code, nick: nick }; state.nick = nick;
+      state.pass = { code: code, nick: nick }; state.nick = nick; state.prof = profFrom(r.profile); clubsAt = 0;
       persist();
       const next = state.after;
       closeSheet();
@@ -3091,7 +3241,7 @@ document.addEventListener('click', function (e) {
   const el = e.target.closest && e.target.closest('[data-act]');
   if (state.menu && !(el && (el.id === 'brand' || el.parentNode.id === 'menu'))) { state.menu = false; renderTop(); }     // a tap anywhere else closes the menu
   if (el && actions[el.dataset.act]) { e.preventDefault(); actions[el.dataset.act](el); }
-  else if (e.target.id === 'scrim' && state.sheet !== 'form' && state.sheet !== 'pass' && state.sheet !== 'removal') closeSheet();
+  else if (e.target.id === 'scrim' && state.sheet !== 'form' && state.sheet !== 'pass' && state.sheet !== 'removal' && state.sheet !== 'profile') closeSheet();
 });
 // A tap on a directions link: counted before the phone switches to the maps app.
 document.addEventListener('click', function (e) {
@@ -3100,6 +3250,8 @@ document.addEventListener('click', function (e) {
 }, true);
 $('sheet').addEventListener('input', function (e) {
   if (e.target.id === 'a-code') { state.adminDraft = e.target.value; return; }
+  if (e.target.id === 'club-new') { const d = pickDraft(); if (d) { d.newClub = e.target.value; picksChanged(); } return; }
+  if (e.target.id === 'pr-nick') { if (state.profDraft) { state.profDraft.nick = e.target.value; picksChanged(); } return; }
   if (state.sheet === 'removal' && state.rem) {
     if (e.target.id === 'q-reason') { state.rem.reason = e.target.value; const b = $('q-go'); if (b) b.disabled = state.rem.busy || e.target.value.trim().length < 5; }
     if (e.target.id === 'q-contact') state.rem.contact = e.target.value;
@@ -3128,7 +3280,7 @@ $('sheet').addEventListener('keydown', function (e) {
   if (e.target.id === 't-mi') { e.preventDefault(); e.target.blur(); actions['s-turn'](); }
   if (e.target.id === 'p-code') { e.preventDefault(); const n = $('p-nick'); if (n) n.focus(); }
   if (e.target.id === 'a-code') { e.preventDefault(); e.target.blur(); actions['stats-go'](); }
-  if (e.target.id === 'q-contact') { e.preventDefault(); e.target.blur(); }
+  if (e.target.id === 'q-contact' || e.target.id === 'club-new' || e.target.id === 'pr-nick') { e.preventDefault(); e.target.blur(); }
   if (e.target.id === 'p-nick') { e.preventDefault(); e.target.blur(); actions['pass-go'](); }
 });
 document.addEventListener('keydown', function (e) {
