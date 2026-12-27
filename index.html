@@ -33,7 +33,7 @@
 :root{
   --hivis:#C7FF2E; --night:#14171A; --ink:#0B0C0E; --glass:rgba(17,19,22,.86);
   --chalk:#F5F6F2; --smoke:rgba(245,246,242,.66); --line:rgba(255,255,255,.11);
-  --you:#4DA3FF; --warn:#FFB547; --danger:#FF6B5E;
+  --you:#4DA3FF; --warn:#FFB547; --danger:#FF6B5E; --open:#2BD576; --closed:#FF4D4D;
   --round:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   --text:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
@@ -161,17 +161,17 @@ body:not(.placing) #aim,body:not(.placing):not(.building) #hint,#hint:empty{disp
 .btn.is-armed{background:var(--danger);color:var(--ink)}
 
 /* ---------- Home Screen banner: first visits only, never when Runz runs from the Home Screen ---------- */
-#a2hs{display:flex;align-items:center;gap:11px;padding:9px 8px 9px 11px;border-radius:22px;animation:rise .22s ease-out}
-#a2hs i{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none;background:var(--hivis);color:var(--ink)}
-#a2hs div{flex:1;min-width:0}
-#a2hs b{display:block;font:700 15px/1.2 var(--round)}
-#a2hs small{display:block;font:500 13px/1.3 var(--text);color:var(--smoke);margin-top:2px;text-wrap:balance}
-#a2hs small svg{display:inline-block;vertical-align:-3px;margin:0 1px;color:var(--chalk)}
-#a2hs .inst{height:38px;padding:0 15px;border-radius:19px;background:var(--hivis);color:var(--ink);font:700 14px/1 var(--round);flex:none}
-#a2hs .x{width:36px;height:36px}
+.bnr{display:flex;align-items:center;gap:11px;padding:9px 8px 9px 11px;border-radius:22px;animation:rise .22s ease-out}
+.bnr i{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none;background:var(--hivis);color:var(--ink)}
+.bnr div{flex:1;min-width:0}
+.bnr b{display:block;font:700 15px/1.2 var(--round)}
+.bnr small{display:block;font:500 13px/1.3 var(--text);color:var(--smoke);margin-top:2px;text-wrap:balance}
+.bnr small svg{display:inline-block;vertical-align:-3px;margin:0 1px;color:var(--chalk)}
+.bnr .inst{height:38px;padding:0 15px;border-radius:19px;background:var(--hivis);color:var(--ink);font:700 14px/1 var(--round);flex:none}
+.bnr .x{width:36px;height:36px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .nb{white-space:nowrap}
-@media (max-width:350px){#a2hs i{display:none}#a2hs{padding-left:15px}}
+@media (max-width:350px){.bnr i{display:none}.bnr{padding-left:15px}}
 
 /* ---------- Runz + menu ---------- */
 .brand .plus{display:grid;place-items:center;width:20px;height:20px;margin-right:-4px;color:var(--hivis);transition:transform .18s}
@@ -265,6 +265,53 @@ body:not(.placing) #aim,body:not(.placing):not(.building) #hint,#hint:empty{disp
 .fine .ok{display:inline-block;vertical-align:-3px;margin-right:6px}
 @media (max-width:350px){.actions{gap:6px}.actions .go.short{flex:none;padding:0}.actions .go.short .lbl,.vbtn.vdone .lbl{display:none}.vbtn{flex:1}}
 
+/* ---------- Reports (1.8): the status ring on a pin, and what a card says and asks ---------- */
+/* A thin ring outside the pin, with a gap: green = reported open, red with a slash = reported closed. It is neither the lime
+   outline of the pin itself nor the white ring of a selected or on-run pin, and it fades a week after the report. */
+.pin.st-open::after,.pin.st-closed::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid var(--open);pointer-events:none;transition:transform .18s}
+.pin.st-closed::after{border-color:var(--closed)}
+.pin.st-closed::before{content:"";position:absolute;left:50%;top:50%;width:3px;height:50px;margin:-25px 0 0 -1.5px;border-radius:2px;background:var(--closed);
+  box-shadow:0 0 0 1.5px var(--night);transform:rotate(45deg);pointer-events:none;z-index:1;transition:transform .18s}
+#map[data-z=mid] .pin.st-open::after,#map[data-z=mid] .pin.st-closed::after{transform:scale(.78)}
+#map[data-z=mid] .pin.st-closed::before{transform:rotate(45deg) scale(.78)}
+#map[data-z=far] .pin.st-open::after,#map[data-z=far] .pin.st-closed::after{transform:scale(.5)}
+#map[data-z=far] .pin.st-closed::before{transform:rotate(45deg) scale(.5)}
+#map .pin.is-sel.st-open::after,#map .pin.is-sel.st-closed::after{transform:scale(1.3)}
+#map .pin.is-sel.st-closed::before{transform:rotate(45deg) scale(1.3)}
+.sline{display:flex;align-items:center;gap:8px;margin-top:6px;font:600 14px/1.3 var(--text);color:var(--chalk)}
+.sline i{width:10px;height:10px;border-radius:50%;flex:none;background:var(--open)}
+.sline.closed i{background:var(--closed)}
+.sline.closed{color:#FFB3AE}
+.rline{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-top:7px;font:500 13px/1.2 var(--text);color:var(--smoke)}
+.rline b{font:800 15px/1 var(--round);color:var(--chalk);margin-right:-3px}
+.rline .tg{padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.08);font-weight:600}
+.rpanel{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.rrow{display:flex;align-items:center;gap:7px}
+.rrow .gap{flex:1;min-width:2px}
+.rp{height:40px;padding:0 14px;border-radius:20px;font:700 14px/1 var(--round);background:rgba(255,255,255,.09);color:var(--chalk);white-space:nowrap;transition:transform .12s,background .15s}
+.rp:active,.fc:active{transform:scale(.94)}
+.rp.far{color:var(--smoke)}
+.rp[aria-pressed=true]{background:var(--hivis);color:var(--ink)}
+.rp.so[aria-pressed=true]{background:var(--open);color:var(--ink)}
+.rp.sc[aria-pressed=true]{background:var(--closed);color:var(--ink)}
+.rrow.faces{justify-content:space-between;margin-top:10px}
+.fc{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;transition:transform .12s,opacity .15s}
+.faces.has .fc{opacity:.34}
+.faces.has .fc[aria-pressed=true]{opacity:1;box-shadow:0 0 0 2px var(--night),0 0 0 4px var(--chalk);transform:scale(1.06)}
+.tag.act{color:var(--chalk);background:rgba(255,255,255,.14)}
+.rm{display:block;margin:10px auto -2px;padding:6px 10px;font:500 12px/1 var(--text);color:rgba(245,246,242,.5);text-decoration:underline;text-underline-offset:3px}
+.ask h2{margin-top:6px}
+.ask .card-top span{font:700 14px/1 var(--round);color:var(--hivis)}
+@media (max-width:350px){.rp{padding:0 8px;font-size:13px}.rrow{gap:5px}.fc{width:42px;height:42px}}
+.card.rep .rline .tg{display:none}
+@media (max-height:700px){.card.rep .notes,.card.rep .tags{display:none}}
+@media (max-height:600px){.card.rep .rm{display:none}.card.rep .rpanel{margin-top:8px;padding-top:8px}.card.rep .rrow.faces{margin-top:6px}.card.rep .actions{margin-top:10px}.card.rep h2{font-size:20px;margin-top:6px}}
+.rq{padding:12px 0;border-top:1px solid var(--line)}
+.rq b{display:block;font:700 15px/1.25 var(--round)}
+.rq p{font-size:14px;line-height:1.4;margin-top:4px;overflow-wrap:anywhere}
+.rq small{display:block;font-size:12px;color:var(--smoke);margin-top:4px;overflow-wrap:anywhere}
+.rq button{margin-top:8px;height:36px;padding:0 14px;border-radius:18px;background:rgba(255,255,255,.09);font:700 13px/1 var(--round)}
+
 /* ---------- Stats page (for the people who run Runz) ---------- */
 .stt{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:4px}
 .stt th{font:600 12px/1.2 var(--text);color:var(--smoke);text-align:right;padding:8px 0 8px 6px;vertical-align:bottom}
@@ -352,7 +399,7 @@ noscript{position:fixed;inset:0;display:grid;place-items:center;padding:30px;tex
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="nomap" hidden></div>
 </div>
-<noscript>Runz 1.7 needs JavaScript turned on to show the map.</noscript>
+<noscript>Runz 1.8 needs JavaScript turned on to show the map.</noscript>
 
 <script>
 (function () {
@@ -361,7 +408,7 @@ noscript{position:fixed;inset:0;display:grid;place-items:center;padding:30px;tex
 /* ================================================================
    2. Config and starter data
    ================================================================ */
-const VERSION = '1.7';
+const VERSION = '1.8';
 const STORE_KEY = 'runz:v1';
 // Shared stops live in a small hosted database (Supabase). Both values are meant to be public: this key can
 // only read stops and call the passcode-checked functions, and the passcode itself is never in this file.
@@ -700,6 +747,16 @@ const state = {
     isFinite(saved.trip.lat) && isFinite(saved.trip.lng) ? saved.trip : null,
   admin: typeof saved.admin === 'string' ? saved.admin.slice(0, 60) : '',      // the stats passcode, once it has worked on this phone
   stats: null, statsMsg: '', statsBusy: false, adminDraft: '', verTaps: [],
+  // Reports (section 4d): what everyone has said about each stop, what this phone has said, and the prompts in progress.
+  facts: new Map(),          // by stop id: { st, sat, sby, rs, rn, cn, bn } = status, when, who, rating sum and count, clean and busy counts
+  myop: (function (o) {      // this phone's own rating, tags and last open/closed report per stop, so they stay lit
+    const out = {};
+    Object.keys(o && typeof o === 'object' ? o : {}).slice(-400).forEach(function (k) { if (o[k] && typeof o[k] === 'object') out[k] = o[k]; });
+    return out;
+  })(saved.myop),
+  exp: null,                 // the stop whose report controls were opened by hand
+  ask: null,                 // "Did you make it?": { step: made | how | add | closed }
+  rem: null,                 // the removal request being written
   after: null,               // what to carry on with once the passcode sheet succeeds
   passDraft: null, passMsg: '', passBusy: false,
   lastRemoved: null,
@@ -742,21 +799,25 @@ function persist() {
     stops: state.mine.map((s) => ({ id: s.id, name: s.name, notes: s.notes, lat: s.lat, lng: s.lng, kind: s.kind, access: s.access, createdAt: s.createdAt }))
   };
   if (SHARED_ON) { d.device = state.device; d.pass = state.pass; d.nick = state.nick; d.outbox = state.outbox; d.myv = state.myv;
-    d.evq = state.evq; d.trip = state.trip; if (state.admin) d.admin = state.admin; }
+    d.evq = state.evq; d.trip = state.trip; if (state.admin) d.admin = state.admin; d.myop = state.myop; }
   return store.save(d);
 }
 function nearest() {
   if (state.loc.status !== 'on') return null;
   const me = state.loc, side = westOfHudson(me);
   let best = null, far = null;
+  let shut = Infinity;
   const look = function (s) {
     const d = miles(me, s);
+    if (closedNow(s)) { if (d < shut) shut = d; return; }      // reported closed in the last week: not an answer
     if (side !== null && s.west !== null && s.west !== side) { if (!far || d < far.d) far = { stop: s, d: d, across: true }; }
     else if (!best || d < best.d) best = { stop: s, d: d, across: false };
   };
   stops().forEach(look);
   state.osm.forEach(look);
-  return best || far;
+  const n = best || far;
+  if (n) n.pastClosed = shut < n.d;       // a nearer one was passed over because it is reported closed
+  return n;
 }
 
 /* ================================================================
@@ -783,9 +844,12 @@ function validOp(op) {
   if (!op || typeof op !== 'object') return false;
   if (op.t === 'save') return !!makeStop(op.stop, 'shared');
   if (op.t === 'verify') return typeof op.id === 'string' && op.dist >= 0 && op.dist <= 161;
+  if (op.t === 'report') return typeof op.id === 'string' && (op.status === 'open' || op.status === 'closed' || (op.rating >= 1 && op.rating <= 5) ||
+    typeof op.clean === 'boolean' || typeof op.busy === 'boolean');
   return (op.t === 'remove' || op.t === 'restore') && typeof op.id === 'string';
 }
 function applyOp(op) {
+  if (op.t === 'report') return;              // a report changes nothing about the stop itself; statusOf() reads it straight from the outbox
   if (op.t === 'remove') { state.shared.delete(op.id); return; }
   if (op.t === 'verify') {                    // shown at once; the server has the last word on the count
     const cur = state.shared.get(op.id);
@@ -807,12 +871,13 @@ function applyOp(op) {
 }
 function applyOutbox() { state.outbox.forEach(applyOp); }
 function persistShared() {
-  store.cache({ at: state.syncAt, stops: Array.from(state.shared.values()).filter((s) => !s.pending).map(plain) });
+  store.cache({ at: state.syncAt, stops: Array.from(state.shared.values()).filter((s) => !s.pending).map(plain), facts: Array.from(state.facts.entries()) });
 }
 
 if (SHARED_ON) {
   const cache = store.load(STORE_KEY + ':shared');
   (Array.isArray(cache.stops) ? cache.stops : []).forEach(function (o) { const s = makeStop(o, 'shared'); if (s) state.shared.set(s.id, s); });
+  (Array.isArray(cache.facts) ? cache.facts : []).forEach(function (e) { if (Array.isArray(e) && typeof e[0] === 'string' && e[1] && typeof e[1] === 'object') state.facts.set(e[0], e[1]); });
   state.syncAt = Number(cache.at) || 0; state.synced = state.syncAt > 0;
   state.outbox = (Array.isArray(saved.outbox) ? saved.outbox : []).filter(validOp);
   if (saved.pass && typeof saved.pass.code === 'string' && typeof saved.pass.nick === 'string') state.pass = { code: saved.pass.code, nick: saved.pass.nick };
@@ -835,7 +900,7 @@ function api(path, body, keep) {
   }, function (e) { clearTimeout(timer); throw e; });
 }
 
-const signature = () => (state.synced ? 'y' : 'n') + stops().map((s) => s.id + (s.updatedAt || '') + (s.pending ? 'p' : '') + (s.starter ? 's' : '') + (s.vn ? 'v' + s.vn + '.' + s.vat : '')).join('|');
+const signature = () => (state.synced ? 'y' : 'n') + stops().map((s) => s.id + (s.updatedAt || '') + (s.pending ? 'p' : '') + (s.starter ? 's' : '') + (s.vn ? 'v' + s.vn + '.' + s.vat : '') + factsSig(s)).join('|');
 function redraw() {
   if (state.sel && !getStop(state.sel)) { state.sel = null; state.armed = null; }
   if (listOnly) return noMap();
@@ -855,11 +920,19 @@ function pull() {
     part.forEach((r) => rows.push(r));
     return part.length >= PAGE && rows.length < 50000 ? page(part[part.length - 1].id) : rows;
   });
+  const frows = [];
+  const fpage = (after) => api('stop_facts?select=stop_id,status,status_at,status_by,rating_sum,rating_n,clean_n,busy_n&order=stop_id&limit=' + PAGE +
+    (after ? '&stop_id=gt.' + after : '')).then(function (part) {
+    if (!Array.isArray(part)) throw new Error('bad facts');
+    part.forEach((r) => frows.push(r));
+    return part.length >= PAGE && frows.length < 50000 ? fpage(part[part.length - 1].stop_id) : frows;
+  });
   state.net = 'busy';
-  pulling = page('').then(function (all) {
+  pulling = Promise.all([page(''), fpage('').then(null, function () { return null; })]).then(function (got) {
     pulling = null;
-    const next = new Map(), before = signature();
+    const all = got[0], next = new Map(), before = signature();
     all.forEach(function (r) { const s = fromRow(r); if (s) next.set(s.id, s); });
+    if (got[1]) { const f = new Map(); got[1].forEach(function (r) { if (r && typeof r.stop_id === 'string') f.set(r.stop_id, factFromRow(r)); }); state.facts = f; }
     state.shared = next; state.synced = true; state.syncAt = Date.now(); state.net = 'ok';
     applyOutbox(); persistShared();
     if (signature() !== before) redraw(); else if (state.sheet === 'list') renderSheet();
@@ -881,15 +954,27 @@ function flush() {
     if (s.source === 'osm') body.p_stop.source = 'osm';        // taken over from an OpenStreetMap toilet with "Add to Runz"
   } else body.p_id = op.id;
   if (op.t === 'verify') { body.p_dist = op.dist; body.p_at_ms = op.at; }      // the distance the phone measured and when; never where it was
+  if (op.t === 'report') {
+    body.p_dist = op.dist == null ? null : op.dist; body.p_at_ms = op.at;
+    if (op.status) body.p_status = op.status;
+    if (op.rating) body.p_rating = op.rating;
+    if (typeof op.clean === 'boolean') body.p_clean = op.clean;
+    if (typeof op.busy === 'boolean') body.p_busy = op.busy;
+  }
   flushing = true;
   api('rpc/runz_' + op.t, body).then(function (r) {
     flushing = false; state.net = 'ok';
     const i = state.outbox.indexOf(op), why = r && r.error;
     if (r && r.ok) {
       if (i >= 0) state.outbox.splice(i, 1);
-      if (r.stop) { const s = fromRow(r.stop); if (s) state.shared.set(s.id, s); }
+      if (r.stop) {
+        const s = fromRow(r.stop);
+        if (s && op.t === 'save' && s.id !== op.stop.id) remapStop(op.stop.id, s.id);      // another runner had already added that bathroom
+        if (s) state.shared.set(s.id, s);
+      }
+      if (r.facts && typeof r.facts.stop_id === 'string') state.facts.set(r.facts.stop_id, factFromRow(r.facts));
       applyOutbox(); persist(); persistShared(); redraw();
-      if (op.say) toast(op.say);
+      if (op.say) toast(r.same ? 'That one was already in Runz.' : op.say);
       return flush();
     }
     if (why === 'passcode') {
@@ -898,14 +983,15 @@ function flush() {
     }
     if (why === 'slow') { toast('Too many changes in a short time. Runz will try again in a few minutes.'); return retryLater(180000); }
     if (i >= 0) state.outbox.splice(i, 1);
-    if (op.t === 'verify') delete state.myv[op.id];      // it did not count, so the runner may try again
+    if (op.t === 'verify' || (op.t === 'report' && op.spot)) delete state.myv[op.id];      // it did not count, so the runner may try again
     persist();
     toast(why === 'gone' ? 'Someone removed that stop before your change arrived.'
-      : why === 'closed' ? 'Editing is switched off right now.' : op.t === 'verify' ? 'That verification could not be counted.' : 'That change could not be saved.');
+      : why === 'closed' ? 'Editing is switched off right now.' : op.t === 'verify' ? 'That verification could not be counted.'
+      : op.t === 'report' ? (why === 'far' ? 'Open or closed can only be reported from within 0.1 mi.' : 'That report could not be saved.') : 'That change could not be saved.');
     pull().then(function () { redraw(); flush(); });
   }, function () {
     flushing = false; state.net = 'off';
-    if ((op.say || op.t === 'verify') && !op.told) { op.told = true; persist(); toast('No connection. Runz will share this when you’re back online.'); }
+    if ((op.say || op.t === 'verify' || op.t === 'report') && !op.told) { op.told = true; persist(); toast('No connection. Runz will share this when you’re back online.'); }
     retryLater(30000);
   });
 }
@@ -1005,6 +1091,8 @@ function wentTo(id) {
   const d = state.loc.status === 'on' ? Math.round(miles(state.loc, s) * 1609.344) : null;
   state.trip = { id: s.id, sid: s.src === 'shared' ? s.id : null, name: s.name, lat: s.lat, lng: s.lng, d: d, at: Date.now() };
   track('directions', { s: state.trip.sid, d: d });
+  state.ask = null;
+  clearTimeout(askTimer); askTimer = setTimeout(maybeAsk, ASK_AFTER_MS + 500);      // if the runner stays in Runz, ask once there has been time to get there
 }
 
 /* ---- The stats page: for the people who run Runz, behind a passcode of its own.
@@ -1035,7 +1123,7 @@ function openStats() {
   if (state.admin) loadStats(state.admin);
 }
 const STAT_ROWS = [['opens', 'App opens'], ['directions', 'Directions taps'], ['answers', 'Made-it answers'], ['saved', 'Runners saved'],
-  ['miles', 'Miles to the throne'], ['verifications', 'Verifications'], ['new_stops', 'New stops'], ['devices', 'Active phones']];
+  ['miles', 'Miles to the throne'], ['verifications', 'Verifications'], ['reports', 'One-tap reports'], ['new_stops', 'New stops'], ['devices', 'Active phones']];
 function statsSheetHTML(head) {
   const st = state.stats;
   if (!st) return head('Runz stats') + '<div class="sheet-body">' +
@@ -1055,12 +1143,219 @@ function statsSheetHTML(head) {
     '<p class="fine">Runners saved counts every “yes, I made it” after a directions tap. Miles to the throne adds up how far those runners were from the bathroom when they tapped. Days are New York days.</p>' +
     '<p class="fine"><b>' + (S.total || 0) + ' bathrooms</b> on the map, ' + (S.verified || 0) + ' verified in the last 6 months. ' + (S.starter || 0) + ' came with the app, ' +
     (S.runner || 0) + ' were dropped by runners, ' + (S.osm || 0) + ' were taken over from OpenStreetMap.</p>' +
+    '<h3 class="sub">Removal requests</h3>' + ((st.removals || []).length ? st.removals.map((q) => '<div class="rq"><b>' + esc(q.name) + (q.gone ? ' (already removed)' : '') + '</b><p>' + esc(q.reason) + '</p>' +
+      '<small>' + esc(ago(Date.parse(q.at) || Date.now())) + (q.contact ? '. Reach them at ' + esc(q.contact) : '. No contact given') + '</small>' +
+      '<button data-act="rem-done" data-id="' + esc(String(q.id)) + '">Mark handled</button></div>').join('')
+      : '<p class="fine tight">None waiting. When an owner taps “Request removal” on a card, it shows up here.</p>') +
     '<h3 class="sub">Day by day</h3><p class="fine tight">Opens, directions taps, runners saved, verifications and active phones.</p>' +
     '<table class="stt days"><thead><tr><th></th><th>Opens</th><th>Taps</th><th>Saved</th><th>Verified</th><th>Phones</th></tr></thead><tbody>' +
     (st.days || []).map((d) => '<tr><th>' + esc(dayName(d.day)) + '</th>' + num('', d.opens) + num('', d.directions) + num('', d.saved) + num('', d.verifications) + num('', d.devices) + '</tr>').join('') +
     '</tbody></table>' +
     '<p class="fine"><button data-act="stats-refresh">' + (state.statsBusy ? 'Refreshing' : 'Refresh the numbers') + '</button></p>' +
     '<p class="fine tight"><button data-act="stats-out">Forget the stats passcode on this phone</button></p></div>';
+}
+
+/* ================================================================
+   4d. Reports (1.8): open or closed, a rating, tags, and "Did you make it?"
+   ================================================================
+   A report is one tap. Open or closed can only be said from within 0.1 mi, like Verify, and any report made on the
+   spot also counts as that day's verification. What everyone has said about a stop arrives with the shared list
+   (state.facts); what this phone has said is kept in state.myop so its own face and tags stay lit. */
+const STATUS_MS = 7 * 86400000;           // an open or closed report fades back to unknown after a week
+const ARRIVE_M = 80;                      // this close to the bathroom counts as having arrived
+const ASK_AFTER_MS = 180000;              // otherwise "Did you make it?" waits three minutes after the directions tap
+const ASK_FOR_MS = 3 * 3600000;           // and is not asked at all once three hours have passed
+// Five faces, red frown to green smile, stored as 1 to 5.
+const FACE_COLOR = ['#FF4D4D', '#FF8A3D', '#FFC83D', '#A6DB3C', '#2BD576'];
+const FACE_MOUTH = ['M8 16.8c1.3-2.2 6.7-2.2 8 0', 'M8.4 16.2c1.5-1 5.7-1 7.2 0', 'M8.6 15.7h6.8', 'M8.4 14.9c1.5 1.1 5.7 1.1 7.2 0', 'M8 14.3c1.3 2.6 6.7 2.6 8 0'];
+const FACE_NAME = ['Awful', 'Bad', 'Okay', 'Good', 'Great'];
+const face = (n, size) => '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" aria-hidden="true"><circle cx="12" cy="12" r="10.6" fill="' + FACE_COLOR[n - 1] + '"/>' +
+  '<circle cx="8.6" cy="10" r="1.4" fill="#0B0C0E"/><circle cx="15.4" cy="10" r="1.4" fill="#0B0C0E"/>' +
+  '<path d="' + FACE_MOUTH[n - 1] + '" fill="none" stroke="#0B0C0E" stroke-width="1.9" stroke-linecap="round"/></svg>';
+
+const factFromRow = (r) => ({ st: r.status === 'open' || r.status === 'closed' ? r.status : null, sat: Date.parse(r.status_at) || 0, sby: String(r.status_by || '').slice(0, 20),
+  rs: Math.max(0, Number(r.rating_sum) || 0), rn: Math.max(0, Number(r.rating_n) || 0), cn: Math.max(0, Number(r.clean_n) || 0), bn: Math.max(0, Number(r.busy_n) || 0) });
+// The status to show for a stop: the newest of what the server knows and what this phone has said but not yet sent.
+function statusOf(s) {
+  if (!s || s.src !== 'shared') return null;
+  const f = state.facts.get(s.id);
+  let cur = f && f.st ? { st: f.st, at: f.sat, by: f.sby } : null;
+  state.outbox.forEach(function (op) {
+    if (op.t === 'report' && op.id === s.id && op.status && (!cur || op.at >= cur.at)) cur = { st: op.status, at: op.at, by: op.who };
+  });
+  return cur && Date.now() - cur.at < STATUS_MS ? cur : null;
+}
+const closedNow = (s) => { const x = statusOf(s); return !!x && x.st === 'closed'; };
+const statusText = (x) => (x.st === 'open' ? 'Open, confirmed ' : 'Reported closed ') + lastText(x.at) + (x.by ? ' by ' + esc(x.by) : '');
+const factsSig = (s) => { const f = state.facts.get(s.id), x = statusOf(s); return (x ? x.st + x.at : '') + (f ? 'r' + f.rs + '.' + f.rn + '.' + f.cn + '.' + f.bn : ''); };
+
+function tooFar(s, what) {
+  if (!fixOk()) {
+    if (state.loc.status === 'on' || state.loc.status === 'locating') { startLocation(); return toast('Checking where you are. Try again in a moment.'); }
+    toast('Turn on location to ' + what + '. Runz checks that you’re within 0.1 mi.');
+    if (state.loc.status === 'denied') openSheet('help');
+    return;
+  }
+  const m = metresTo(s);
+  toast('Get within 0.1 mi to ' + what + '. You’re ' + (m < 400 ? Math.round(m * 3.28084 / 10) * 10 + ' ft away.' : distText(m / 1609.344) + ' away.'));
+}
+// One tap on a card or on the "Did you make it?" prompt. what: { status } | { rating } | { clean } | { busy }
+function report(id, what) {
+  const s = getStop(id);
+  if (!s || s.src !== 'shared') return;
+  needPass(function () {
+    const spot = nearNow(s), op = { t: 'report', id: id, dist: fixOk() ? Math.round(metresTo(s)) : null, spot: spot };
+    if (what.status && !spot) return tooFar(s, 'say whether it’s open');
+    const mine = state.myop[id] || (state.myop[id] = {});
+    if (what.status) { op.status = what.status; mine.s = what.status; mine.sat = Date.now(); }
+    if (what.rating) { op.rating = what.rating; mine.r = what.rating; }
+    if ('clean' in what) { op.clean = !!what.clean; mine.c = !!what.clean; }
+    if ('busy' in what) { op.busy = !!what.busy; mine.b = !!what.busy; }
+    if (spot) state.myv[id] = dayKey(Date.now());        // said on the spot: that is today's verification too
+    queue(op);
+    toast(what.status === 'open' ? 'Marked open. Thanks.' : what.status === 'closed' ? 'Marked closed. Thanks.' : what.rating ? 'Rated ' + FACE_NAME[what.rating - 1].toLowerCase() + '. Thanks.'
+      : 'clean' in what ? (what.clean ? 'Tagged clean.' : 'Clean tag removed.') : what.busy ? 'Tagged busy.' : 'Busy tag removed.');
+  });
+}
+
+// What runners have said about a stop, as lines on its card: status with its date, the average rating, the tags.
+function factsHTML(s) {
+  const f = state.facts.get(s.id), x = statusOf(s);
+  let h = x ? '<p class="sline ' + x.st + '"><i></i><span>' + statusText(x) + '</span></p>' : '';
+  if (f && (f.rn || f.cn || f.bn)) {
+    const avg = f.rn ? f.rs / f.rn : 0;
+    h += '<p class="rline">' + (f.rn ? face(clamp(Math.round(avg), 1, 5), 20) + '<b>' + avg.toFixed(1) + '</b><span>from ' + f.rn + (f.rn > 1 ? ' runners' : ' runner') + '</span>' : '') +
+      (f.cn ? '<span class="tg">Clean ' + f.cn + '</span>' : '') + (f.bn ? '<span class="tg">Busy ' + f.bn + '</span>' : '') + '</p>';
+  }
+  return h;
+}
+// The one-tap controls. They show by themselves when the runner is at the bathroom, or after "Rate or report".
+const showReport = (s) => s.src === 'shared' && (state.exp === s.id || nearNow(s));
+function reportHTML(s) {
+  const mine = state.myop[s.id] || {}, near = nearNow(s), saidToday = mine.s && Date.now() - (mine.sat || 0) < 43200000 ? mine.s : '';
+  const f = state.facts.get(s.id) || {};          // the tag buttons carry the counts, so the card needs no second row for them
+  const pill = (act, label, on, cls) => '<button class="rp' + (cls || '') + '" data-act="' + act + '" aria-pressed="' + !!on + '">' + label + '</button>';
+  return '<div class="rpanel" id="rpanel" data-id="' + esc(s.id) + '">' +
+    '<div class="rrow">' + pill('st-open', 'Open', saidToday === 'open', ' so' + (near ? '' : ' far')) + pill('st-closed', 'Closed', saidToday === 'closed', ' sc' + (near ? '' : ' far')) +
+    '<span class="gap"></span>' + pill('tag-clean', 'Clean' + (f.cn ? ' ' + f.cn : ''), mine.c) + pill('tag-busy', 'Busy' + (f.bn ? ' ' + f.bn : ''), mine.b) + '</div>' +
+    '<div class="rrow faces' + (mine.r ? ' has' : '') + '" role="group" aria-label="Rate this bathroom">' + [1, 2, 3, 4, 5].map((n) => '<button class="fc" data-act="rate" data-n="' + n + '" aria-pressed="' + (mine.r === n) +
+      '" aria-label="' + FACE_NAME[n - 1] + ', ' + n + ' of 5">' + face(n, 34) + '</button>').join('') + '</div></div>';
+}
+
+/* ---- "Verify and add": a map toilet becomes a Runz stop in one tap, for a runner standing at it ---- */
+// Its name: the one OpenStreetMap has, else the nearest named park, else the nearest named street on the map.
+function autoName(s) {
+  if (s.name && s.name !== 'Public toilet') return s.name.slice(0, 60);
+  const here = { lat: s.lat, lng: s.lng }, nameOf = (f) => String((f.properties && (f.properties['name:latin'] || f.properties.name)) || '').trim();
+  let park = null, street = null;
+  try {
+    map.querySourceFeatures('omt', { sourceLayer: 'poi', filter: ['==', ['get', 'class'], 'park'] }).forEach(function (f) {
+      if (!f.geometry || f.geometry.type !== 'Point' || !nameOf(f)) return;
+      const d = miles(here, { lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0] }) * 1609.344;
+      if (d <= 300 && (!park || d < park.d)) park = { d: d, name: nameOf(f) };
+    });
+  } catch (e) {}
+  if (park) return (park.name + ' restroom').slice(0, 60);
+  try {
+    map.querySourceFeatures('omt', { sourceLayer: 'transportation_name' }).forEach(function (f) {
+      const g = f.geometry, n = nameOf(f);
+      if (!g || !n) return;
+      (g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : []).forEach(function (line) {
+        line.forEach(function (c) {
+          const d = miles(here, { lat: c[1], lng: c[0] }) * 1609.344;
+          if (d <= 120 && (!street || d < street.d)) street = { d: d, name: n };
+        });
+      });
+    });
+  } catch (e) {}
+  return street ? (street.name + ' restroom').slice(0, 60) : 'Public restroom';
+}
+function adoptNow(id) {
+  const s = getStop(id);
+  if (!s || s.src !== 'osm') return;
+  needPass(function () {
+    if (!nearNow(s)) { select(s.id); return actions.adopt(); }      // not at it after all: the form, as before
+    const nid = 'u' + newId(12), m = Math.round(metresTo(s));
+    queue({ t: 'save', say: 'Added and verified', stop: { id: nid, name: autoName(s), notes: '', lat: s.lat, lng: s.lng, kind: 'public', access: 'free', createdAt: Date.now(), source: 'osm' } });
+    state.myv[nid] = dayKey(Date.now());
+    queue({ t: 'verify', id: nid, dist: m });
+    select(nid);
+  });
+}
+// The server found that bathroom already in Runz (another runner added it first): carry on with theirs.
+function remapStop(from, to) {
+  state.shared.delete(from);
+  state.outbox.forEach(function (o) { if (o.id === from) o.id = to; if (o.stop && o.stop.id === from) o.stop.id = to; if (o.was && o.was.id === from) o.was.id = to; });
+  if (state.myv[from]) { state.myv[to] = state.myv[from]; delete state.myv[from]; }
+  if (state.myop[from]) { state.myop[to] = state.myop[from]; delete state.myop[from]; }
+  if (state.sel === from) state.sel = to;
+  if (state.exp === from) state.exp = to;
+  if (state.trip && state.trip.sid === from) state.trip.sid = to;
+}
+
+/* ---- "Did you make it?": asked once, when the runner is back in Runz after tapping directions ---- */
+const tripStop = () => (state.trip ? getStop(state.trip.sid || state.trip.id) : null);
+let askTimer = 0;
+function maybeAsk() {
+  const t = state.trip;
+  if (!SHARED_ON || !t || t.asked || state.ask) return;
+  if (Date.now() - t.at > ASK_FOR_MS) { state.trip = null; persist(); return; }
+  if (state.mode !== 'browse' || state.sheet || state.menu || document.hidden) return;
+  // Arrived (and was not already there when directions were tapped), or enough time has passed to have got there.
+  const arrived = fixOk() && Date.now() - t.at > 15000 && !(t.d != null && t.d <= ARRIVE_M) && miles(state.loc, t) * 1609.344 <= ARRIVE_M;
+  if (!arrived && Date.now() - t.at < ASK_AFTER_MS) {
+    clearTimeout(askTimer); askTimer = setTimeout(maybeAsk, ASK_AFTER_MS - (Date.now() - t.at) + 500);
+    return;
+  }
+  state.ask = { step: 'made' };
+  renderDock();
+}
+function endAsk(msg) {
+  if (state.trip) state.trip.asked = true;
+  state.ask = null; persist(); renderDock();
+  if (msg) toast(msg);
+}
+function askHTML() {
+  const t = state.trip, a = state.ask, s = tripStop();
+  if (!t || !a) return '';
+  const top = (label) => '<div class="card-top"><span>' + label + '</span><button class="x" data-act="ask-close" aria-label="Not now">' + icon('close', 16) + '</button></div><h2>' + esc(s ? s.name : t.name) + '</h2>';
+  let body;
+  if (a.step === 'how' && s && s.src === 'shared') body = top('Thanks. How was it?') + reportHTML(s) +
+    '<div class="actions"><button class="btn go" data-act="ask-close">Done</button></div>';
+  else if (a.step === 'add' && s && s.src === 'osm') body = top('It isn’t in Runz yet') + '<p class="notes">Add it so the next runner can find it.</p><div class="actions">' +
+    (nearNow(s) ? '<button class="btn go" data-act="ask-add-now">' + icon('check', 18) + 'Verify and add</button>' : '<button class="btn go" data-act="ask-add">' + icon('plus', 18) + 'Add to Runz</button>') +
+    '<button class="btn" data-act="ask-close">Not now</button></div>';
+  else if (a.step === 'closed' && s) body = top('Sorry about that. Was it closed?') +
+    '<div class="actions"><button class="btn go" data-act="ask-was-closed">Yes, closed</button><button class="btn" data-act="ask-close">No</button></div>';
+  else body = top('Did you make it?') +
+    '<div class="actions"><button class="btn go" data-act="ask-yes">' + icon('check', 18) + 'Made it</button><button class="btn" data-act="ask-no">Didn’t</button></div>';
+  return '<article class="card glass ask" id="ask">' + body + '</article>';
+}
+
+/* ---- "Request removal": for the owner of a place. No passcode; a person reads every request. ---- */
+function removalSheetHTML() {
+  const d = state.rem;
+  return '<div class="sheet-head"><button class="link" data-act="rem-cancel">Cancel</button><h2 style="text-align:center">Request removal</h2>' +
+    '<button class="link save" id="q-go" data-act="rem-send"' + (d.busy || d.reason.trim().length < 5 ? ' disabled' : '') + '>' + (d.busy ? 'Sending' : 'Send') + '</button></div>' +
+    '<div class="sheet-body"><p class="fine" style="margin-top:6px">Own or manage <b>' + esc(d.name) + '</b>? Tell us why it should come off Runz. A person reads every request.</p>' +
+    '<label class="field"><span>Why should it be removed?</span><textarea id="q-reason" maxlength="500" placeholder="For example: this restroom is for staff only">' + esc(d.reason) + '</textarea></label>' +
+    '<label class="field"><span>How can we reach you? (optional)</span><input id="q-contact" type="text" maxlength="120" autocomplete="off" autocapitalize="none" autocorrect="off" enterkeyhint="done" placeholder="Email or phone" value="' + esc(d.contact) + '"></label>' +
+    '<p class="fine err" id="q-err" role="alert">' + esc(d.msg) + '</p></div>';
+}
+function sendRemoval() {
+  const d = state.rem;
+  if (!d || d.busy || d.reason.trim().length < 5) return;
+  d.busy = true; d.msg = ''; renderSheet();
+  api('rpc/runz_removal_request', { p_device: state.device, p_id: d.id, p_reason: d.reason.trim().slice(0, 500), p_contact: d.contact.trim().slice(0, 120) }).then(function (r) {
+    d.busy = false;
+    if (r && r.ok) { state.rem = null; closeSheet(); return toast('Sent. Thank you. We read every request.'); }
+    d.msg = r && r.error === 'slow' ? 'A few requests have already come from this phone today. Please try again tomorrow.'
+      : r && r.error === 'gone' ? 'That stop is no longer on the map.' : 'That could not be sent. Check the reason and try again.';
+    if (state.sheet === 'removal') renderSheet();
+  }, function () {
+    d.busy = false; d.msg = 'Can’t send right now. Try again when you have signal.';
+    if (state.sheet === 'removal') renderSheet();
+  });
 }
 
 /* ================================================================
@@ -1187,7 +1482,10 @@ function syncPins() {
     }
     p.marker.setLngLat([s.lng, s.lat]);
     const okNow = SHARED_ON && verified(s);
-    p.el.setAttribute('aria-label', s.name + (okNow ? ', verified' : ''));
+    const st = statusOf(s);
+    p.el.setAttribute('aria-label', s.name + (okNow ? ', verified' : '') + (st ? ', reported ' + st.st : ''));
+    p.el.classList.toggle('st-open', !!st && st.st === 'open');
+    p.el.classList.toggle('st-closed', !!st && st.st === 'closed');
     p.el.classList.toggle('is-mine', solid(s));
     if (!!p.ok !== okNow) {                     // the checkmark on a verified pin
       p.ok = okNow;
@@ -1323,7 +1621,10 @@ function stripHTML() {
     const d = distParts(n.d);
     const why = n.across ? 'Closest, but across the Hudson'
       : n.stop.src === 'osm' ? (n.stop.name === 'Public toilet' ? (SHARED_ON ? 'Closest to you, not in Runz yet' : 'Closest to you, not verified yet') : 'Public toilet, closest to you')
-      : (n.stop.access === 'free' ? 'Closest to you' : 'Closest to you, ' + ACCESS[n.stop.access].toLowerCase()) + (verified(n.stop) ? ', verified ' + lastText(n.stop.vat) : '');
+      : (function (st) {
+        const lead = n.pastClosed ? 'A nearer one is reported closed' : n.stop.access === 'free' ? 'Closest to you' : 'Closest to you, ' + ACCESS[n.stop.access].toLowerCase();
+        return lead + (st && st.st === 'open' ? (n.pastClosed ? '. This one: open, ' : ', open, confirmed ') + lastText(st.at) : n.pastClosed ? '' : verified(n.stop) ? ', verified ' + lastText(n.stop.vat) : '');
+      })(statusOf(n.stop));
     return '<button class="strip glass" data-act="nearest"><span class="dist" id="near-d">' + d.n + '<small>' + d.u + '</small></span>' +
       '<span class="what"><b>' + esc(n.stop.name) + '</b><span>' + why + '</span></span>' + icon('chev', 18) + '</button>';
   }
@@ -1364,6 +1665,8 @@ function cardHTML(s) {
     : sh && s.editedBy && s.updatedAt > s.createdAt + 1000 ? 'Updated ' + ago(s.updatedAt) + ' by ' + esc(s.editedBy)
     : sh ? 'Added ' + ago(s.createdAt) + (s.by ? ' by ' + esc(s.by) : '')
     : s.createdAt ? 'Added ' + ago(s.createdAt) : 'Added by you') + '</span>');
+  const rep = sh && showReport(s);
+  if (sh && !nearNow(s)) tags.push('<button class="tag act" data-act="rep-open">' + (state.exp === s.id ? 'Done rating' : 'Rate or report') + '</button>');
   const edit = '<button class="btn" data-act="edit" aria-label="Edit this stop">' + icon('edit', 18) + '</button>';
   const done = sh && mineToday(s.id);
   const verify = '<button class="btn vbtn' + (done ? ' vdone' : sh && nearNow(s) ? ' vnear' : '') + '" id="v-btn" data-act="verify" aria-pressed="' + done + '">' +
@@ -1374,16 +1677,19 @@ function cardHTML(s) {
   if (sh) actions += verify + edit + armButton('remove', 'trash', 'Remove');
   else if (s.src === 'mine') actions += edit + armButton('delete', 'trash', 'Delete') + (SHARED_ON ? '<button class="btn" data-act="share">Share</button>' : '');
   else if (s.src === 'seed') actions += SHARED_ON ? '' : armButton('hide', 'hide', 'Hide');
-  else actions += '<button class="btn" data-act="adopt">' + icon('plus', 18) + (SHARED_ON ? 'Add to Runz' : 'Save as mine') + '</button>';
-  return '<article class="card glass">' +
+  else actions += SHARED_ON && nearNow(s) ? '<button class="btn" id="an-btn" data-act="adopt-now">' + icon('check', 18) + 'Verify and add</button>'
+    : '<button class="btn" data-act="adopt">' + icon('plus', 18) + (SHARED_ON ? 'Add to Runz' : 'Save as mine') + '</button>';
+  return '<article class="card glass' + (rep ? ' rep' : '') + '">' +
     '<div class="card-top"><span class="badge' + (solid(s) ? '' : ' hollow') + '">' + glyph(s.kind, 14) + '</span>' +
     '<span>' + (osm ? 'From OpenStreetMap' : KINDS[s.kind].label) + '</span>' +
     (state.loc.status === 'on' ? '<span class="d" id="card-d">' + distText(miles(state.loc, s)) + '</span>' : '') +
     '<button class="x" data-act="close" aria-label="Close">' + icon('close', 16) + '</button></div>' +
     '<h2>' + esc(s.name) + '</h2>' +
-    (sh ? '<p class="vline' + (verified(s) ? '' : ' off') + '">' + (verified(s) ? okMark(18) : '') + '<span>' + verifyText(s) + '</span></p>' : '') +
+    (sh ? '<p class="vline' + (verified(s) ? '' : ' off') + '">' + (verified(s) ? okMark(18) : '') + '<span>' + verifyText(s) + '</span></p>' + factsHTML(s) : '') +
     (s.notes ? '<p class="notes">' + esc(s.notes) + '</p>' : '') +
-    '<div class="tags">' + tags.join('') + '</div><div class="actions' + (sh && state.armed === 'remove' ? ' tight' : '') + '">' + actions + '</div></article>';
+    '<div class="tags">' + tags.join('') + '</div>' + (rep ? reportHTML(s) : '') +
+    '<div class="actions' + (sh && state.armed === 'remove' ? ' tight' : '') + '">' + actions + '</div>' +
+    (sh ? '<button class="rm" data-act="removal">Request removal</button>' : '') + '</article>';
 }
 function barHTML() {
   if (state.mode === 'build') return buildBarHTML();
@@ -1403,25 +1709,47 @@ function a2hsHTML() {
   if (!state.a2hsOn || state.mode !== 'browse' || state.sel) return '';
   const how = isIOS ? (shareInMenu ? 'Tap <span aria-hidden="true">•••</span><span class="sr">the three dots</span> then ' : 'Tap ') + '<span class="nb">Share ' + icon('share', 16) + ',</span> then Add to Home Screen.'
     : installEvt ? '' : 'Open your browser’s menu, then Add to Home screen.';      // with Android's own Install button there is nothing to explain
-  return '<div id="a2hs" class="glass" role="note"><i>' + icon(isIOS ? 'share' : 'plus', 20) + '</i><div><b>Add Runz to your Home Screen</b>' + (how ? '<small>' + how + '</small>' : '') + '</div>' +
+  return '<div id="a2hs" class="bnr glass" role="note"><i>' + icon(isIOS ? 'share' : 'plus', 20) + '</i><div><b>Add Runz to your Home Screen</b>' + (how ? '<small>' + how + '</small>' : '') + '</div>' +
     (installEvt ? '<button class="inst" data-act="a2hs-install">Install</button>' : '') +
     '<button class="x" data-act="a2hs-close" aria-label="Don’t show this again">' + icon('close', 15) + '</button></div>';
 }
+// A newer Runz. The page can stay open for days, so now and then it reads the version from the small manifest file
+// that sits beside it, and offers to reload when that is ahead of this one. It never reloads by itself.
+let newVer = '', verAt = 0;
+function checkVersion() {
+  if (!window.fetch || Date.now() - verAt < 600000) return;
+  verAt = Date.now();
+  fetch('manifest.webmanifest?t=' + verAt, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (m) {
+    const v = m && typeof m.version === 'string' ? m.version : '';
+    if (/^\d+\.\d+$/.test(v) && parseFloat(v) > parseFloat(VERSION) && v !== newVer) { newVer = v; renderDock(); }
+  }).catch(function () {});
+}
+function updateHTML() {
+  if (!newVer || state.mode !== 'browse' || state.sel) return '';
+  return '<div id="upd" class="bnr glass" role="note"><i>' + icon('loop', 20) + '</i><div><b>A newer Runz is ready</b><small>Version ' + esc(newVer) + '. Your stops and runs stay as they are.</small></div>' +
+    '<button class="inst" data-act="update">Update</button></div>';
+}
 function renderDock() {
-  $('pre').innerHTML = a2hsHTML();
+  if (state.ask && (state.mode !== 'browse' || !state.trip)) state.ask = null;
+  $('pre').innerHTML = state.ask ? '' : updateHTML() || a2hsHTML();
   const s = state.mode === 'browse' ? getStop(state.sel) : null;
-  $('slot').innerHTML = state.mode === 'build' ? buildSlotHTML() : state.mode === 'run' ? runCardHTML() : state.mode !== 'browse' ? '' : s ? cardHTML(s) : stripHTML();
+  // "Did you make it?" takes the place of the strip or the card until it is answered or closed.
+  $('slot').innerHTML = state.mode === 'build' ? buildSlotHTML() : state.mode === 'run' ? runCardHTML() : state.mode !== 'browse' ? '' : state.ask ? askHTML() : s ? cardHTML(s) : stripHTML();
   $('bar').innerHTML = barHTML();
   $('dock').hidden = state.mode === 'form' || listOnly;
 }
 // A new GPS fix or newly read toilets: change the numbers in place so a tap in progress is never interrupted.
 function liveUpdate() {
   if (state.mode !== 'browse' || state.loc.status !== 'on') return;
+  if (!state.ask) maybeAsk();           // this fix may be the arrival
+  if (state.ask) return;                // "Did you make it?" is on screen: leave it be
   const s = getStop(state.sel);
   if (s) {
     const el = $('card-d'), v = $('v-btn');
     if (el) el.textContent = distText(miles(state.loc, s)); else renderDock();
     if (v && !v.classList.contains('vdone')) v.classList.toggle('vnear', nearNow(s));      // close enough to verify: the button says so
+    // arriving within 0.1 mi opens the report controls on a Runz stop and the one-tap add on a map toilet
+    if ((s.src === 'shared' && !!$('rpanel') !== showReport(s)) || (s.src === 'osm' && SHARED_ON && !!$('an-btn') !== nearNow(s))) renderDock();
     return;
   }
   const n = nearest(), el = $('near-d');
@@ -1452,6 +1780,7 @@ function sheetHTML() {
   const head = (title) => '<div class="sheet-head"><h2>' + title + '</h2><button class="x" data-act="sheet-close" aria-label="Close">' + icon('close', 16) + '</button></div>';
   if (state.sheet === 'runs' || state.sheet === 'short' || state.sheet === 'sum') return runSheetHTML(head);
   if (state.sheet === 'stats') return statsSheetHTML(head);
+  if (state.sheet === 'removal' && state.rem) return removalSheetHTML();
   if (state.sheet === 'list') {
     const hid = state.hidden.size, own = state.mine.length;
     if (SHARED_ON) return head(stops().length + ' stops') + '<div class="sheet-body">' + listRows(false) +
@@ -1509,7 +1838,7 @@ function renderSheet() {
   el.className = state.sheet && state.sheet !== 'list' && state.sheet !== 'help' ? 'is-form' : '';     // sheets with a text field stand clear of the keyboard
   el.innerHTML = open ? sheetHTML() : '';
   el.dataset.sheet = state.sheet || '';
-  if (open) el.setAttribute('aria-label', ({ list: 'All stops', help: 'Turn on location', pass: 'Runner passcode', runs: 'My Runz', short: 'Shortcuts', sum: 'Run summary', stats: 'Runz stats' })[state.sheet] || 'Stop details');
+  if (open) el.setAttribute('aria-label', ({ list: 'All stops', help: 'Turn on location', pass: 'Runner passcode', runs: 'My Runz', short: 'Shortcuts', sum: 'Run summary', stats: 'Runz stats', removal: 'Request removal' })[state.sheet] || 'Stop details');
   if (was) { const now = el.querySelector('.sheet-body'); if (now) now.scrollTop = was; }   // a refresh keeps your place in the list
 }
 function openSheet(name) { state.sheet = name; renderSheet(); }
@@ -1549,6 +1878,8 @@ function noMap() {
    ================================================================ */
 function select(id, opt) {
   const s = getStop(id);
+  if (state.exp && (!s || s.id !== state.exp)) state.exp = null;
+  if (state.ask && s) { if (state.trip) state.trip.asked = true; state.ask = null; }      // the runner went on to something else: do not ask again
   state.sel = s ? s.id : null; state.armed = null;
   if (s) state.follow = false;
   syncPins(); renderDock();
@@ -1686,6 +2017,48 @@ const actions = {
   share: function () { const id = state.sel; needPass(function () { shareLocal([id]); }); },
   'share-all': function () { needPass(function () { closeSheet(); shareLocal(state.mine.map((s) => s.id)); }); },
   'pass-open': function () { openPass(null); },
+  // one-tap reports, from a card or from the "Did you make it?" prompt
+  'st-open': function (el) { report(el.closest('.rpanel').dataset.id, { status: 'open' }); },
+  'st-closed': function (el) { report(el.closest('.rpanel').dataset.id, { status: 'closed' }); },
+  'tag-clean': function (el) { report(el.closest('.rpanel').dataset.id, { clean: el.getAttribute('aria-pressed') !== 'true' }); },
+  'tag-busy': function (el) { report(el.closest('.rpanel').dataset.id, { busy: el.getAttribute('aria-pressed') !== 'true' }); },
+  rate: function (el) { report(el.closest('.rpanel').dataset.id, { rating: Number(el.dataset.n) }); },
+  'rep-open': function () { const s = getStop(state.sel); if (!s) return; state.exp = state.exp === s.id ? null : s.id; state.armed = null; renderDock(); },
+  'adopt-now': function () { adoptNow(state.sel); },
+  // a fresh address, so no cache can hand the old page back
+  update: function () { location.replace(location.pathname + '?v=' + encodeURIComponent(newVer || VERSION) + location.hash); },
+  // "Did you make it?"
+  'ask-yes': function () {
+    const t = state.trip, s = tripStop();
+    if (!t) return endAsk();
+    if (!t.asked) { t.asked = true; track('made_it', { s: t.sid, d: t.d, ok: true }); }
+    if (s && (s.src === 'shared' || s.src === 'osm')) { state.ask = { step: s.src === 'shared' ? 'how' : 'add' }; persist(); renderDock(); }
+    else endAsk('Glad you made it.');
+  },
+  'ask-no': function () {
+    const t = state.trip, s = tripStop();
+    if (!t) return endAsk();
+    if (!t.asked) { t.asked = true; track('made_it', { s: t.sid, d: t.d, ok: false }); }
+    if (s && s.src === 'shared' && nearNow(s)) { state.ask = { step: 'closed' }; persist(); renderDock(); }
+    else endAsk('Thanks for telling us.');
+  },
+  'ask-close': function () { endAsk(); },
+  'ask-was-closed': function () { const s = tripStop(); endAsk(); if (s) report(s.id, { status: 'closed' }); },
+  'ask-add-now': function () { const s = tripStop(); endAsk(); if (s) adoptNow(s.id); },
+  'ask-add': function () { const s = tripStop(); endAsk(); if (s) { select(s.id); actions.adopt(); } },
+  // "Request removal"
+  removal: function () {
+    const s = getStop(state.sel);
+    if (!s || s.src !== 'shared') return;
+    state.rem = { id: s.id, name: s.name, reason: '', contact: '', busy: false, msg: '' };
+    openSheet('removal');
+  },
+  'rem-cancel': function () { state.rem = null; closeSheet(); },
+  'rem-send': function () { sendRemoval(); },
+  'rem-done': function (el) {
+    if (!state.admin) return;
+    api('rpc/runz_removal_done', { p_admin: state.admin, p_request: Number(el.dataset.id) }).then(function () { loadStats(state.admin); }, function () { toast('Can’t reach Runz right now.'); });
+  },
   'stats-go': function () { const c = state.adminDraft.trim(); if (c) loadStats(c); },
   'stats-refresh': function () { loadStats(state.admin); },
   'stats-out': function () { state.admin = ''; state.stats = null; state.statsMsg = ''; state.adminDraft = ''; persist(); renderSheet(); },
@@ -2718,7 +3091,7 @@ document.addEventListener('click', function (e) {
   const el = e.target.closest && e.target.closest('[data-act]');
   if (state.menu && !(el && (el.id === 'brand' || el.parentNode.id === 'menu'))) { state.menu = false; renderTop(); }     // a tap anywhere else closes the menu
   if (el && actions[el.dataset.act]) { e.preventDefault(); actions[el.dataset.act](el); }
-  else if (e.target.id === 'scrim' && state.sheet !== 'form' && state.sheet !== 'pass') closeSheet();
+  else if (e.target.id === 'scrim' && state.sheet !== 'form' && state.sheet !== 'pass' && state.sheet !== 'removal') closeSheet();
 });
 // A tap on a directions link: counted before the phone switches to the maps app.
 document.addEventListener('click', function (e) {
@@ -2727,6 +3100,11 @@ document.addEventListener('click', function (e) {
 }, true);
 $('sheet').addEventListener('input', function (e) {
   if (e.target.id === 'a-code') { state.adminDraft = e.target.value; return; }
+  if (state.sheet === 'removal' && state.rem) {
+    if (e.target.id === 'q-reason') { state.rem.reason = e.target.value; const b = $('q-go'); if (b) b.disabled = state.rem.busy || e.target.value.trim().length < 5; }
+    if (e.target.id === 'q-contact') state.rem.contact = e.target.value;
+    return;
+  }
   if (e.target.id === 'r-q') { state.rq = e.target.value; $('r-list').innerHTML = runRows('run-open', false); return; }   // only the list changes, so the keyboard stays up
   if (e.target.id === 't-mi') { $('t-msg').textContent = ''; return; }
   if (e.target.id === 's-name') {
@@ -2750,6 +3128,7 @@ $('sheet').addEventListener('keydown', function (e) {
   if (e.target.id === 't-mi') { e.preventDefault(); e.target.blur(); actions['s-turn'](); }
   if (e.target.id === 'p-code') { e.preventDefault(); const n = $('p-nick'); if (n) n.focus(); }
   if (e.target.id === 'a-code') { e.preventDefault(); e.target.blur(); actions['stats-go'](); }
+  if (e.target.id === 'q-contact') { e.preventDefault(); e.target.blur(); }
   if (e.target.id === 'p-nick') { e.preventDefault(); e.target.blur(); actions['pass-go'](); }
 });
 document.addEventListener('keydown', function (e) {
@@ -2778,6 +3157,8 @@ document.addEventListener('visibilitychange', function () {
   if (awayAt && Date.now() - awayAt > 1800000) track('open'); else sendEvents();      // back after half an hour or more is a new visit
   if (state.wantLoc && state.loc.status !== 'denied') startLocation();
   if (SHARED_ON) { if (Date.now() - state.syncAt > 60000) pull(); flush(); }      // and pick up what other runners added
+  maybeAsk();                                                                      // back from the maps app: "Did you make it?"
+  checkVersion();
 });
 
 // The Home Screen banner: phones only, never inside the Home Screen app, on the first few visits or until it is closed.
@@ -2795,8 +3176,10 @@ if (SHARED_ON) {
   track('open');
   window.addEventListener('online', function () { pull(); flush(); sendEvents(); });
   if (location.hash === '#stats') openStats();
+  maybeAsk();
   window.addEventListener('hashchange', function () { if (location.hash === '#stats') openStats(); });
-  setInterval(function () { if (!document.hidden) { pull(); flush(); } }, 300000);
+  setInterval(function () { if (!document.hidden) { pull(); flush(); checkVersion(); } }, 300000);
+  setTimeout(checkVersion, 20000);
 }
 if (state.wantLoc) startLocation();
 else if (navigator.permissions && navigator.permissions.query) {

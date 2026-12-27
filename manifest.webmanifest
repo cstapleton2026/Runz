@@ -1,6 +1,7 @@
 {
   "name": "Runz",
   "short_name": "Runz",
+  "version": "1.8",
   "description": "Runz finds the closest bathroom on your run.",
   "start_url": "./",
   "scope": "./",
