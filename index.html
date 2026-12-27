@@ -14,6 +14,7 @@
 <meta name="format-detection" content="telephone=no">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23C7FF2E'/%3E%3Cpath d='M90 30c24 31 47 57 47 86a47 47 0 0 1-94 0c0-29 23-55 47-86z' fill='%230B0C0E'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0BAMAAADP4xsBAAAAMFBMVEXH/y4LDA4YHRAmLxLB9y0QEg81QhWJryNCUxe77ytkgB2x4ipTaRqhzid2lyCVviUQlLK3AAAACXBIWXMAAAsTAAALEwEAmpwYAAADpElEQVRo3u2azWsTQRTAF11t0jQJk5IYg00bqIcSDxZEKDm41K9exEY8CCWSYntRkYoi4ikBwZMQW7wnJ6+hUs+pB88VjAdP1ZM3U/APcJO0Znfd3Zl5895BmN+thf4os/M+5s0Yhkaj0Wg0Go1G89+T2CdTdytU5uj8ZINIHWGsRqRuMZajMSeZTY9Evd1XFynM5mpfnbEI1BNsQIdA/X2ozuOb4+WhOr2Hrt5ihyygq+tH6iy2eZz9pYmsPhipT+GaY4WROtVGVV9jDi6gqned6jOo5YW5wCw2Xbe6glle3GrEYhNhHmqY5cVNDrW8uMEqNpv/qovYmWlEhmRTY27trp+6QrGpEbd2hPlSwyu3XvJ45dYLQvm9zAJYwM3UqFl7jAWygR/kWMFeD1ZnCYIcJ9h3wtQrVOuhmP5C10NtRbbD1UWq9VDaI2OMAzxqFnnqObwmAa1pCMqnCJk1wrhUgerHfDXwhGDO89UpiyIUVQJyU0Q9R7P1wNsvVhZRp9vwSQIPyKThrZh6hWqpQYsdLYipUw2V8344TfyEesQsRQKBppFVUbV0XY8xYfaovqL8d1wUV8/CB0I8prE6dvUeviCulqw0SSZBjyKjQvLqcRn1eSn1Gxn1aZoMIp9FWjLqHE1ykk5QZllGnbZo8l6fNlXEyMVMQk69TxWMcuEYkVPLDItOyqmrVClELokQqo85BnpPr3MPHjMS6hOu6dUWT70MU28InKeXYQtiN6JRzAVxfEZLoAYDd0hbIMVWYSHTE2hKqrAcsi9QzjqwZrIjcGJqwsY3MwKJUGaYEx/92ZT7R+UO21Ebc/zxllRtdGy3QbO4g3jkaLkXMoHYhxx4Qm0Xr3e/6mm7lsLUt6ETrcFJ2awjlUZ3Hh3E2ngZa0ZpFryN6Fe00Zbju6WGEfEM65j02fG3peGvvq37q6cUJpOTh+2i+QTlNszVUJZCL/F6KpOFVC/kHJJReVphh7IVfHqaNtTGwJeC1R2lZxs2r4MWBPKkw3OF+ajh/xnzqk9CbO78uuK3+dYUH7KEjBXaREN36Nh9gmaAKHKXNLhPshDe9vizZgDv/bkndfgbgPc8dQl8UcX7tzMKDxeWwtUvFe4bzdCRS84yVG7oQ0IypXhH/yFY/cBQfOf5I8h81zJUn9sFtHtZhKd3Sd8dmEF5+RSvU5lt90ev+Rzai1LzuauZTL+yDDxu/hzJ7/82cLnx4tO9s7cuPnz3xdBoNBqNRow/fziKRQKdQMgAAAAASUVORK5CYII=">
+<link rel="manifest" href="manifest.webmanifest">
 <!--
   Runz 1.2 - a bathroom finder for runners. One file, no build step.
   Host it on any static host over HTTPS (GPS needs HTTPS) and it runs.
@@ -158,6 +159,19 @@ body:not(.placing) #aim,body:not(.placing):not(.building) #hint,#hint:empty{disp
   display:inline-flex;align-items:center;justify-content:center;gap:7px;background:rgba(255,255,255,.09);transition:transform .12s,background .15s}
 .btn.go{flex:1;background:var(--hivis);color:var(--ink)}
 .btn.is-armed{background:var(--danger);color:var(--ink)}
+
+/* ---------- Home Screen banner: first visits only, never when Runz runs from the Home Screen ---------- */
+#a2hs{display:flex;align-items:center;gap:11px;padding:9px 8px 9px 11px;border-radius:22px;animation:rise .22s ease-out}
+#a2hs i{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none;background:var(--hivis);color:var(--ink)}
+#a2hs div{flex:1;min-width:0}
+#a2hs b{display:block;font:700 15px/1.2 var(--round)}
+#a2hs small{display:block;font:500 13px/1.3 var(--text);color:var(--smoke);margin-top:2px;text-wrap:balance}
+#a2hs small svg{display:inline-block;vertical-align:-3px;margin:0 1px;color:var(--chalk)}
+#a2hs .inst{height:38px;padding:0 15px;border-radius:19px;background:var(--hivis);color:var(--ink);font:700 14px/1 var(--round);flex:none}
+#a2hs .x{width:36px;height:36px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.nb{white-space:nowrap}
+@media (max-width:350px){#a2hs i{display:none}#a2hs{padding-left:15px}}
 
 /* ---------- Runz + menu ---------- */
 .brand .plus{display:grid;place-items:center;width:20px;height:20px;margin-right:-4px;color:var(--hivis);transition:transform .18s}
@@ -322,13 +336,13 @@ noscript{position:fixed;inset:0;display:grid;place-items:center;padding:30px;tex
     <div id="menu" class="glass" role="menu" aria-label="Runz" hidden></div>
   </header>
   <div id="hint" role="status"></div>
-  <div id="dock"><div id="slot"></div><div id="bar"></div></div>
+  <div id="dock"><div id="pre"></div><div id="slot"></div><div id="bar"></div></div>
   <div id="scrim" hidden></div>
   <section id="sheet" role="dialog" aria-modal="true" hidden></section>
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="nomap" hidden></div>
 </div>
-<noscript>Runz 1.5 needs JavaScript turned on to show the map.</noscript>
+<noscript>Runz 1.6 needs JavaScript turned on to show the map.</noscript>
 
 <script>
 (function () {
@@ -337,7 +351,7 @@ noscript{position:fixed;inset:0;display:grid;place-items:center;padding:30px;tex
 /* ================================================================
    2. Config and starter data
    ================================================================ */
-const VERSION = '1.5';
+const VERSION = '1.6';
 const STORE_KEY = 'runz:v1';
 // Shared stops live in a small hosted database (Supabase). Both values are meant to be public: this key can
 // only read stops and call the passcode-checked functions, and the passcode itself is never in this file.
@@ -422,7 +436,8 @@ const ICON = {
   loop: '<path d="M20 12a8 8 0 1 1-2.5-5.8M20 3.5v4.7h-4.7"/>',
   outback: '<path d="M4 7.5h12.5a4 4 0 0 1 0 8H8M11.5 12 8 15.5l3.5 3.5"/>',
   bolt: '<path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/>',
-  check: '<path d="M5 12.6l4.4 4.4L19 7.4"/>'
+  check: '<path d="M5 12.6l4.4 4.4L19 7.4"/>',
+  share: '<path d="M12 15V3.5M7.8 7.4 12 3.2l4.2 4.2M8 10.5H6.2a1.2 1.2 0 0 0-1.2 1.2v7.6a1.2 1.2 0 0 0 1.2 1.2h11.6a1.2 1.2 0 0 0 1.2-1.2v-7.6a1.2 1.2 0 0 0-1.2-1.2H16"/>'
 };
 const icon = (name, size) => '<svg viewBox="0 0 24 24" width="' + (size || 20) + '" height="' + (size || 20) +
   '" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[name] + '</svg>';
@@ -601,6 +616,14 @@ function ago(ts) {
 const lastText = (ts) => { const a = ago(ts); return /(ago|now)$/.test(a) ? a : 'on ' + a; };      // "2 days ago" or "on Jun 3, 2026"
 const dayKey = (ts) => { const d = new Date(ts); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
 const isApple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+// Home Screen: on an iPhone the icon is added from Safari's Share menu; Android offers "Install" through the manifest.
+const UA = navigator.userAgent;
+const isIOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+const isAndroid = /Android/.test(UA);
+const standalone = navigator.standalone === true || !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+// From iOS 26 Safari keeps Share inside its ••• menu.
+const shareInMenu = isIOS && Number((UA.match(/Version\/(\d+)/) || [])[1]) >= 26;
+const A2HS_VISITS = 5;                    // the banner shows on a phone's first few visits, then stays away
 function directionsURL(s) {
   const ll = s.lat.toFixed(6) + ',' + s.lng.toFixed(6);
   return isApple ? 'https://maps.apple.com/?daddr=' + ll + '&dirflg=w'
@@ -658,6 +681,8 @@ const state = {
     Object.keys(from).forEach(function (k) { if (from[k] === today) out[k] = today; });
     return out;
   })(),
+  a2hs: { n: saved.a2hs && saved.a2hs.n > 0 ? Math.floor(saved.a2hs.n) : 0, off: !!(saved.a2hs && saved.a2hs.off) },   // Home Screen banner: visits it has shown on, and "don't show again"
+  a2hsOn: false,             // showing on this visit
   after: null,               // what to carry on with once the passcode sheet succeeds
   passDraft: null, passMsg: '', passBusy: false,
   lastRemoved: null,
@@ -696,7 +721,7 @@ function getStop(id) {
 }
 function persist() {
   const d = {
-    v: 1, loc: state.wantLoc, view: state.view, pace: state.pace, hidden: Array.from(state.hidden),
+    v: 1, loc: state.wantLoc, view: state.view, pace: state.pace, hidden: Array.from(state.hidden), a2hs: state.a2hs,
     stops: state.mine.map((s) => ({ id: s.id, name: s.name, notes: s.notes, lat: s.lat, lng: s.lng, kind: s.kind, access: s.access, createdAt: s.createdAt }))
   };
   if (SHARED_ON) { d.device = state.device; d.pass = state.pass; d.nick = state.nick; d.outbox = state.outbox; d.myv = state.myv; }
@@ -1255,7 +1280,20 @@ function barHTML() {
     '<button class="primary" data-act="add">' + icon('plus', 20) + 'Drop a stop</button>' +
     '<button class="round glass count" data-act="list" aria-label="All ' + n + ' stops"><b>' + n + '</b><small>stops</small></button>';
 }
+// "Add Runz to your Home Screen": a small banner above the answer strip on a phone's first visits. It shows before
+// anyone is asked for the passcode, because on an iPhone the Home Screen app keeps its own saved data: sign in first,
+// install later, and you start over.
+let installEvt = null;                    // Android's "you can install this" event, kept until the runner taps Install
+function a2hsHTML() {
+  if (!state.a2hsOn || state.mode !== 'browse' || state.sel) return '';
+  const how = isIOS ? (shareInMenu ? 'Tap <span aria-hidden="true">•••</span><span class="sr">the three dots</span> then ' : 'Tap ') + '<span class="nb">Share ' + icon('share', 16) + ',</span> then Add to Home Screen.'
+    : installEvt ? '' : 'Open your browser’s menu, then Add to Home screen.';      // with Android's own Install button there is nothing to explain
+  return '<div id="a2hs" class="glass" role="note"><i>' + icon(isIOS ? 'share' : 'plus', 20) + '</i><div><b>Add Runz to your Home Screen</b>' + (how ? '<small>' + how + '</small>' : '') + '</div>' +
+    (installEvt ? '<button class="inst" data-act="a2hs-install">Install</button>' : '') +
+    '<button class="x" data-act="a2hs-close" aria-label="Don’t show this again">' + icon('close', 15) + '</button></div>';
+}
 function renderDock() {
+  $('pre').innerHTML = a2hsHTML();
   const s = state.mode === 'browse' ? getStop(state.sel) : null;
   $('slot').innerHTML = state.mode === 'build' ? buildSlotHTML() : state.mode === 'run' ? runCardHTML() : state.mode !== 'browse' ? '' : s ? cardHTML(s) : stripHTML();
   $('bar').innerHTML = barHTML();
@@ -1327,6 +1365,7 @@ function sheetHTML() {
     return '<div class="sheet-head"><button class="link" data-act="pass-cancel">Cancel</button><h2 style="text-align:center">Runner passcode</h2>' +
       '<button class="link save" id="p-go" data-act="pass-go" disabled>Continue</button></div>' +
       '<div class="sheet-body"><p class="fine" style="margin-top:6px">Everyone can see the stops. Adding, changing or verifying one needs the runner passcode.</p>' +
+      (isIOS && !standalone ? '<p class="fine" id="p-home">Planning to add Runz to your Home Screen? Do that first. The Home Screen app keeps its own sign-in, so you would enter this again there.</p>' : '') +
       '<label class="field"><span>Passcode</span><input id="p-code" type="text" maxlength="40" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" value="' + esc(d.code) + '"></label>' +
       '<p class="fine err" id="p-err" role="alert">' + esc(state.passMsg) + '</p>' +
       '<label class="field"><span>Your name</span><input id="p-nick" type="text" maxlength="20" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Shown on stops you add" value="' + esc(d.nick) + '"></label></div>';
@@ -1530,6 +1569,19 @@ const actions = {
   share: function () { const id = state.sel; needPass(function () { shareLocal([id]); }); },
   'share-all': function () { needPass(function () { closeSheet(); shareLocal(state.mine.map((s) => s.id)); }); },
   'pass-open': function () { openPass(null); },
+  'a2hs-close': function () { state.a2hs.off = true; state.a2hsOn = false; persist(); renderDock(); },
+  'a2hs-install': function () {
+    const e = installEvt;
+    if (!e) return;
+    installEvt = null;
+    try {
+      e.prompt();
+      Promise.resolve(e.userChoice).then(function (c) {
+        if (c && c.outcome === 'accepted') { state.a2hs.off = true; state.a2hsOn = false; persist(); }
+        renderDock();
+      }, function () { renderDock(); });
+    } catch (err) { renderDock(); }
+  },
   'pass-cancel': closeSheet,
   'pass-forget': function () { state.pass = null; persist(); renderSheet(); toast('Signed out. You can still see every stop.'); },
   'pass-go': function () {
@@ -2593,6 +2645,14 @@ document.addEventListener('visibilitychange', function () {
   if (state.wantLoc && state.loc.status !== 'denied') startLocation();
   if (SHARED_ON) { if (Date.now() - state.syncAt > 60000) pull(); flush(); }      // and pick up what other runners added
 });
+
+// The Home Screen banner: phones only, never inside the Home Screen app, on the first few visits or until it is closed.
+if (!standalone && (isIOS || isAndroid) && !state.a2hs.off && state.a2hs.n < A2HS_VISITS) { state.a2hsOn = true; state.a2hs.n++; persist(); }
+window.addEventListener('beforeinstallprompt', function (e) {       // Android (Chrome): the page may offer its own Install button
+  e.preventDefault(); installEvt = e;
+  if (state.a2hsOn) renderDock();
+});
+window.addEventListener('appinstalled', function () { installEvt = null; state.a2hs.off = true; state.a2hsOn = false; persist(); renderDock(); });
 
 renderTop(); renderDock();
 loadMapLibrary(0);
