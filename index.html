@@ -349,6 +349,31 @@ textarea{resize:none;height:88px}
 #club-new{margin-top:10px}
 .fine .gap{margin-left:14px}
 @media (max-width:350px){#pask small{display:none}}
+
+/* ---------- The Royal Court and My stats (2.0) ---------- */
+.crow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 0;border-top:1px solid var(--line);min-height:60px}
+.crows>.crow:first-child{border-top:0}
+.crow .pl{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font:800 15px/1 var(--round);color:var(--smoke);
+  box-shadow:inset 0 0 0 1.5px var(--line);font-variant-numeric:tabular-nums}
+.crow .pl.top{background:var(--hivis);color:var(--ink);box-shadow:none}
+.crow .t{flex:1;min-width:0}
+.crow .t b{display:block;font:700 16px/1.25 var(--round);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crow .t b i{font:600 12px/1 var(--text);font-style:normal;color:var(--smoke);margin-left:5px}
+.crow .t small{display:block;font:500 13px/1.3 var(--text);color:var(--smoke);margin-top:2px}
+.crow .d{font:800 16px/1 var(--round);color:var(--hivis);white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.crow .d small{display:block;font:600 11px/1.2 var(--text);color:var(--smoke);margin-top:4px}
+.crow.is-in .t b,.crow.is-me .t b{color:var(--hivis)}
+button.crow:active{background:rgba(255,255,255,.05)}
+.rank{margin-top:4px;padding:16px 16px 17px;border-radius:20px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.rank b{display:block;font:800 30px/1.05 var(--round);letter-spacing:-.02em;margin:5px 0 7px}
+.rank small{display:block;font:600 13.5px/1.35 var(--text);color:var(--smoke)}
+.rank .bar{height:6px;border-radius:3px;background:rgba(255,255,255,.1);margin-top:13px;overflow:hidden}
+.rank .bar i{display:block;height:100%;border-radius:3px;background:var(--hivis)}
+.kv{display:flex;align-items:center;gap:14px;padding:13px 0;border-top:1px solid var(--line);min-height:62px}
+.rank+.kv{border-top:0;margin-top:6px}
+.kv span{flex:1;min-width:0;font:600 15px/1.3 var(--text);color:var(--chalk)}
+.kv b{font:800 18px/1.15 var(--round);color:var(--hivis);text-align:right;font-variant-numeric:tabular-nums;max-width:58%}
+.kv b small{display:block;font:600 12px/1.25 var(--text);color:var(--smoke);margin-top:3px}
 .where{display:flex;align-items:center;gap:10px;font-size:15px;font-variant-numeric:tabular-nums;color:rgba(245,246,242,.86)}
 .where .btn{margin-left:auto;height:42px}
 .row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 0;border-top:1px solid var(--line);min-height:60px}
@@ -402,7 +427,7 @@ noscript{position:fixed;inset:0;display:grid;place-items:center;padding:30px;tex
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="nomap" hidden></div>
 </div>
-<noscript>Runz 1.9 needs JavaScript turned on to show the map.</noscript>
+<noscript>Runz 2.0 needs JavaScript turned on to show the map.</noscript>
 
 <script>
 (function () {
@@ -411,7 +436,7 @@ noscript{position:fixed;inset:0;display:grid;place-items:center;padding:30px;tex
 /* ================================================================
    2. Config and starter data
    ================================================================ */
-const VERSION = '1.9';
+const VERSION = '2.0';
 const STORE_KEY = 'runz:v1';
 // Shared stops live in a small hosted database (Supabase). Both values are meant to be public: this key can
 // only read stops and call the passcode-checked functions, and the passcode itself is never in this file.
@@ -481,6 +506,7 @@ const ICON = {
   locate: '<path d="M20.4 3.6 3.9 10.4a.8.8 0 0 0 .1 1.5l6.2 1.9 1.9 6.2a.8.8 0 0 0 1.5.1z" fill="currentColor" stroke="none"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   crown: '<path d="M4.5 18.5h15M5.2 15.5 3.5 7.5l5 3.6L12 5.5l3.5 5.6 5-3.6-1.7 8z"/>',
+  medal: '<circle cx="12" cy="14.5" r="5"/><path d="M8.5 10.5 6 3.5h4l2 4.5 2-4.5h4l-2.5 7"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
   go: '<path d="M7 17 17 7M9 7h8v8"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/>',
@@ -765,6 +791,14 @@ const state = {
     return { title: p.title === 'king' || p.title === 'queen' || p.title === 'monarch' ? p.title : '', club: typeof p.club === 'string' ? p.club.slice(0, 40) : '', asked: !!p.asked };
   })(saved.prof),
   clubs: [], profDraft: null,
+  // Royalties (section 4f): the runner's own numbers as last heard from the server, and the court as last loaded.
+  me: (function (m) {
+    if (!m || typeof m !== 'object' || !(m.royalties >= 0) || typeof m.rank !== 'string') return null;
+    return { at: Number(m.at) || 0, royalties: m.royalties | 0, rank: m.rank.slice(0, 20), next: m.next && typeof m.next.name === 'string' ? { name: m.next.name.slice(0, 20), at: m.next.at | 0 } : null,
+      saved: m.saved | 0, adds: m.adds | 0, verifs: m.verifs | 0, club: typeof m.club === 'string' ? m.club.slice(0, 40) : '', clubId: m.clubId | 0,
+      clubPlace: m.clubPlace | 0, clubSize: m.clubSize | 0, cityPlace: m.cityPlace | 0, citySize: m.citySize | 0 };
+  })(saved.me),
+  court: null, courtMsg: '',
   exp: null,                 // the stop whose report controls were opened by hand
   ask: null,                 // "Did you make it?": { step: made | how | add | closed }
   rem: null,                 // the removal request being written
@@ -810,7 +844,7 @@ function persist() {
     stops: state.mine.map((s) => ({ id: s.id, name: s.name, notes: s.notes, lat: s.lat, lng: s.lng, kind: s.kind, access: s.access, createdAt: s.createdAt }))
   };
   if (SHARED_ON) { d.device = state.device; d.pass = state.pass; d.nick = state.nick; d.outbox = state.outbox; d.myv = state.myv;
-    d.evq = state.evq; d.trip = state.trip; if (state.admin) d.admin = state.admin; d.myop = state.myop; d.prof = state.prof; }
+    d.evq = state.evq; d.trip = state.trip; if (state.admin) d.admin = state.admin; d.myop = state.myop; d.prof = state.prof; d.me = state.me; }
   return store.save(d);
 }
 function nearest() {
@@ -920,7 +954,7 @@ function redraw() {
 }
 
 // Fetch the whole shared list (it is small), then put this phone's unsent changes back on top.
-let pulling = null;
+let pulling = null, writeGen = 0;           // writeGen counts this phone's changes that the server has confirmed
 function pull() {
   if (!SHARED_ON) return Promise.resolve(false);
   if (pulling) return pulling;
@@ -939,8 +973,10 @@ function pull() {
     return part.length >= PAGE && frows.length < 50000 ? fpage(part[part.length - 1].stop_id) : frows;
   });
   state.net = 'busy';
+  const gen = writeGen;
   pulling = Promise.all([page(''), fpage('').then(null, function () { return null; })]).then(function (got) {
     pulling = null;
+    if (gen !== writeGen) return pull();       // a change of ours reached the server while this list was on its way, so it may be missing from it: ask again
     const all = got[0], next = new Map(), before = signature();
     all.forEach(function (r) { const s = fromRow(r); if (s) next.set(s.id, s); });
     if (got[1]) { const f = new Map(); got[1].forEach(function (r) { if (r && typeof r.stop_id === 'string') f.set(r.stop_id, factFromRow(r)); }); state.facts = f; }
@@ -977,6 +1013,7 @@ function flush() {
     flushing = false; state.net = 'ok';
     const i = state.outbox.indexOf(op), why = r && r.error;
     if (r && r.ok) {
+      writeGen++;
       if (i >= 0) state.outbox.splice(i, 1);
       if (r.stop) {
         const s = fromRow(r.stop);
@@ -986,6 +1023,11 @@ function flush() {
       if (r.facts && typeof r.facts.stop_id === 'string') state.facts.set(r.facts.stop_id, factFromRow(r.facts));
       applyOutbox(); persist(); persistShared(); redraw();
       if (op.say) toast(r.same ? 'That one was already in Runz.' : op.say);
+      if (r.mine) {                                 // a verification that counted: "That's your twelfth. Forty runners saved. Third in your club."
+        keepMine(r.mine);
+        const line = mineLine(r.mine);
+        if (line) sayAfter(line);
+      }
       return flush();
     }
     if (why === 'passcode') {
@@ -1471,6 +1513,7 @@ function saveProfile() {
     if (r && r.ok) {
       state.pass = { code: state.pass.code, nick: nick }; state.nick = nick; state.prof = profFrom(r.profile);
       clubsAt = 0;                                   // a club may be new, or have one more runner
+      state.me = null; state.court = null;           // rank names and places follow the title and the club
       persist(); closeSheet(); state.profDraft = null;
       renderDock(); toast('Profile saved.');
       return;
@@ -1481,6 +1524,126 @@ function saveProfile() {
     }
     say(profWhy(r && r.error) || 'That could not be saved. Try again.');
   }, function () { if (state.profDraft === d) say('Can’t save right now. Try again when you have signal.'); });
+}
+
+/* ================================================================
+   4f. Royalties and The Royal Court (2.0)
+   ================================================================
+   Points are called Royalties. The server works every number out from the history it already keeps (who added which
+   bathroom, each verification that counted, each "yes, I made it"), so nothing here is scored on the phone. Two sheets
+   read them: The Royal Court (run clubs ranked, and the runners inside one) and My stats. After a verification that
+   counted, the server's answer carries the runner's own line and Runz says it. */
+const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+const NTHS = ['zeroth', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth', 'sixteenth', 'seventeenth', 'eighteenth', 'nineteenth'];
+const TENTHS = ['', '', 'twentieth', 'thirtieth', 'fortieth', 'fiftieth', 'sixtieth', 'seventieth', 'eightieth', 'ninetieth'];
+const commas = (n) => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+$)/g, ',');
+const nth = (n) => { n = Math.round(Number(n) || 0); const t = n % 100; return commas(n) + (t >= 11 && t <= 13 ? 'th' : ['th', 'st', 'nd', 'rd', 'th', 'th', 'th', 'th', 'th', 'th'][n % 10]); };      // 3rd, 11th, 22nd
+// Numbers the way a person says them, up to ninety-nine; past that, digits.
+const numWord = (n) => { n = Math.round(Number(n) || 0); return n < 0 || n > 99 ? commas(n) : n < 20 ? ONES[n] : TENS[Math.floor(n / 10)] + (n % 10 ? '-' + ONES[n % 10] : ''); };
+const nthWord = (n) => { n = Math.round(Number(n) || 0); return n < 1 || n > 99 ? nth(n) : n < 20 ? NTHS[n] : n % 10 ? TENS[Math.floor(n / 10)] + '-' + NTHS[n % 10] : TENTHS[n / 10]; };
+const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const plural = (n, one, many) => (n === 1 ? one : many);
+
+// "That's your twelfth. Forty runners saved. Third in your club."
+function mineLine(m) {
+  if (!m || !(m.verifs >= 1)) return '';
+  const out = ['That’s your ' + nthWord(m.verifs) + '.'];
+  if (m.saved > 0) out.push(capital(numWord(m.saved)) + plural(m.saved, ' runner saved.', ' runners saved.'));
+  if (m.club_place >= 1) out.push(capital(nthWord(m.club_place)) + ' in your club.');
+  if (m.up && m.rank && m.rank.name) out.push('You’ve risen to ' + m.rank.name + '.');
+  return out.join(' ');
+}
+// Said right after whatever Runz is already saying ("Verified. Thanks for checking."), not on top of it.
+let toastAt = 0, sayTimer = 0;
+function sayAfter(msg) {
+  const wait = $('toast').classList.contains('show') ? Math.max(0, 1600 - (Date.now() - toastAt)) : 0;
+  clearTimeout(sayTimer);
+  sayTimer = setTimeout(function () { toast(msg); }, wait);
+}
+// The runner's own numbers, as last heard from the server. Kept on the phone so the menu and My stats have something to show at once.
+function keepMine(m) {
+  if (!m || typeof m !== 'object' || !(m.royalties >= 0)) return;
+  state.me = { at: Date.now(), royalties: m.royalties | 0, rank: m.rank && typeof m.rank.name === 'string' ? m.rank.name.slice(0, 20) : '',
+    next: m.rank && m.rank.next && typeof m.rank.next.name === 'string' ? { name: m.rank.next.name.slice(0, 20), at: m.rank.next.at | 0 } : null,
+    saved: m.saved | 0, adds: m.adds | 0, verifs: m.verifs | 0, club: typeof m.club === 'string' ? m.club.slice(0, 40) : '', clubId: m.club_id | 0,
+    clubPlace: m.club_place | 0, clubSize: m.club_size | 0, cityPlace: m.city_place | 0, citySize: m.city_size | 0 };
+  persist();
+}
+let courtBusy = false;
+function loadCourt(club) {
+  if (!SHARED_ON || !state.pass || courtBusy) return;
+  courtBusy = true; state.courtMsg = '';
+  api('rpc/runz_court', { p_code: state.pass.code, p_nick: state.pass.nick, p_device: state.device, p_club: club || null }).then(function (r) {
+    courtBusy = false;
+    if (r && r.ok) {
+      state.court = { at: Date.now(), clubs: Array.isArray(r.clubs) ? r.clubs : [], club: r.club && Array.isArray(r.club.runners) ? r.club : null, values: r.values || {} };
+      keepMine(r.me);
+      if (club && state.sheet === 'court') {          // a club was tapped: bring its runners into view
+        renderSheet();
+        const el = $('court-in');
+        if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' });
+        return;
+      }
+    } else if (r && r.error === 'passcode') {
+      const back = state.sheet;
+      state.pass = null; persist(); closeSheet();
+      return openPass(function () { openCourt(back === 'me' ? 'me' : 'court'); }, 'The passcode has changed. Enter the new one to carry on.');
+    } else state.courtMsg = 'The court could not be reached just now. Try again in a moment.';
+    if (state.sheet === 'court' || state.sheet === 'me') renderSheet();
+  }, function () {
+    courtBusy = false; state.courtMsg = 'No connection. ' + (state.court || state.me ? 'These are the numbers this phone last saw.' : 'Try again when you have signal.');
+    if (state.sheet === 'court' || state.sheet === 'me') renderSheet();
+  });
+}
+function openCourt(which) {
+  if (state.mode !== 'browse' && state.mode !== 'run') return;
+  openSheet(which === 'me' ? 'me' : 'court');
+  loadCourt(null);
+}
+const valuesLine = () => {
+  const v = (state.court && state.court.values) || {}, a = v.add >= 0 ? v.add : 10, f = v.first_verify >= 0 ? v.first_verify : 10, r = v.reverify >= 0 ? v.reverify : 3;
+  return 'Royalties: ' + a + ' for adding a bathroom, ' + f + ' for the first verification a bathroom gets, ' + r + ' for each one after. A bathroom that is removed takes its Royalties with it.';
+};
+const courtFoot = () => (state.courtMsg ? '<p class="fine err" role="alert">' + esc(state.courtMsg) + '</p>' : '') +
+  '<p class="fine"><button data-act="court-refresh">' + (courtBusy ? 'Refreshing' : 'Refresh') + '</button></p>';
+function courtSheetHTML(head) {
+  const c = state.court;
+  if (!c) return head('The Royal Court') + '<div class="sheet-body"><p class="fine" style="margin-top:0">' + (state.courtMsg ? esc(state.courtMsg) : 'Gathering the court.') + '</p>' +
+    (state.courtMsg ? '<p class="fine"><button data-act="court-refresh">Try again</button></p>' : '') + '</div>';
+  const inside = c.club, mineId = state.me ? state.me.clubId : 0;
+  const clubRow = (k) => '<button class="crow' + (inside && inside.id === k.id ? ' is-in' : '') + '" data-act="court-club" data-id="' + esc(String(k.id)) + '" aria-pressed="' + (!!inside && inside.id === k.id) + '">' +
+    '<span class="pl' + (k.place === 1 && k.royalties > 0 ? ' top' : '') + '">' + (k.place === 1 && k.royalties > 0 ? icon('crown', 18) : esc(String(k.place))) + '</span>' +
+    '<span class="t"><b>' + esc(k.name) + (k.id === mineId ? ' <i>your club</i>' : '') + '</b><small>' + (k.place === 1 && k.royalties > 0 ? 'On the throne. ' : '') + commas(k.runners) + plural(k.runners, ' runner', ' runners') + ', ' +
+    commas(k.saved) + ' saved</small></span><span class="d">' + commas(k.royalties) + '<small>Royalties</small></span></button>';
+  const runRow = (r) => '<div class="crow' + (r.me ? ' is-me' : '') + '"><span class="pl' + (r.place === 1 && r.royalties > 0 ? ' top' : '') + '">' + esc(String(r.place)) + '</span>' +
+    '<span class="t"><b>' + esc(r.name) + (r.me ? ' <i>you</i>' : '') + '</b><small>' + esc(r.rank || '') + (r.saved > 0 ? ', ' + commas(r.saved) + plural(r.saved, ' runner saved', ' runners saved') : '') + '</small></span>' +
+    '<span class="d">' + commas(r.royalties) + '<small>Royalties</small></span></div>';
+  return head('The Royal Court') + '<div class="sheet-body">' +
+    '<h3 class="sub">Run clubs</h3>' +
+    (c.clubs.length ? '<div class="crows" id="court-clubs">' + c.clubs.map(clubRow).join('') + '</div>'
+      : '<p class="fine tight">No run club has claimed a place yet. Add yours under Edit profile, in My stats.</p>') +
+    (inside ? '<h3 class="sub" id="court-in">Inside ' + esc(inside.name) + '</h3><div class="crows" id="court-runners">' + inside.runners.map(runRow).join('') + '</div>'
+      : c.clubs.length ? '<p class="fine">Tap a club to see its runners.' + (state.me && !state.me.club ? ' You are not in a run club yet: join one under Edit profile, in My stats.' : '') + '</p>' : '') +
+    '<p class="fine">' + valuesLine() + '</p>' + courtFoot() + '</div>';
+}
+function meSheetHTML(head) {
+  const m = state.me;
+  if (!m) return head('My stats') + '<div class="sheet-body"><p class="fine" style="margin-top:0">' + (state.courtMsg ? esc(state.courtMsg) : 'Adding up your numbers.') + '</p>' +
+    (state.courtMsg ? '<p class="fine"><button data-act="court-refresh">Try again</button></p>' : '') + '</div>';
+  const left = m.next ? Math.max(0, m.next.at - m.royalties) : 0;
+  const kv = (label, big, small) => '<div class="kv"><span>' + label + '</span><b>' + big + (small ? '<small>' + small + '</small>' : '') + '</b></div>';
+  return head('My stats') + '<div class="sheet-body">' +
+    '<div class="rank"><small>' + esc(state.pass ? state.pass.nick : '') + (m.club ? ', ' + esc(m.club) : '') + '</small><b>' + esc(m.rank || 'Runner') + '</b>' +
+    '<small>' + commas(m.royalties) + plural(m.royalties, ' Royalty', ' Royalties') + (m.next ? '. ' + commas(left) + ' more to ' + esc(m.next.name) : '. The top of the ladder') + '.</small>' +
+    (m.next && m.next.at > 0 ? '<div class="bar" role="img" aria-label="' + commas(m.royalties) + ' of ' + commas(m.next.at) + ' Royalties"><i style="width:' + clamp(Math.round(m.royalties / m.next.at * 100), 2, 100) + '%"></i></div>' : '') + '</div>' +
+    kv('Runners saved', commas(m.saved)) +
+    kv('Rank in run club', m.clubPlace ? nth(m.clubPlace) : 'None yet', m.clubPlace ? 'of ' + commas(m.clubSize) + ' in ' + esc(m.club) : 'Join a run club under Edit profile') +
+    kv('Bathrooms added and verified', commas(m.adds) + ' added', commas(m.verifs) + ' verified') +
+    kv('Citywide rank', m.cityPlace ? nth(m.cityPlace) : 'None yet', m.cityPlace ? 'of ' + commas(m.citySize) + plural(m.citySize, ' runner', ' runners') : '') +
+    '<p class="fine">A runner saved is someone who tapped Directions to a bathroom you added or verified, and made it.</p>' +
+    '<p class="fine tight">' + valuesLine() + '</p>' +
+    '<p class="fine"><button data-act="prof-edit">Edit profile</button><button class="gap" data-act="court">The Royal Court</button></p>' + courtFoot() + '</div>';
 }
 
 /* ================================================================
@@ -1907,6 +2070,8 @@ function sheetHTML() {
   if (state.sheet === 'stats') return statsSheetHTML(head);
   if (state.sheet === 'removal' && state.rem) return removalSheetHTML();
   if (state.sheet === 'profile' && state.profDraft) return profileSheetHTML();
+  if (state.sheet === 'court') return courtSheetHTML(head);
+  if (state.sheet === 'me') return meSheetHTML(head);
   if (state.sheet === 'list') {
     const hid = state.hidden.size, own = state.mine.length;
     if (SHARED_ON) return head(stops().length + ' stops') + '<div class="sheet-body">' + listRows(false) +
@@ -1963,10 +2128,10 @@ function renderSheet() {
   const el = $('sheet'), open = !!state.sheet;
   const body = el.querySelector('.sheet-body'), was = el.dataset.sheet === state.sheet && body ? body.scrollTop : 0;
   el.hidden = !open; $('scrim').hidden = !open;
-  el.className = state.sheet && state.sheet !== 'list' && state.sheet !== 'help' ? 'is-form' : '';     // sheets with a text field stand clear of the keyboard
+  el.className = state.sheet && state.sheet !== 'list' && state.sheet !== 'help' && state.sheet !== 'court' && state.sheet !== 'me' ? 'is-form' : '';     // sheets with a text field stand clear of the keyboard
   el.innerHTML = open ? sheetHTML() : '';
   el.dataset.sheet = state.sheet || '';
-  if (open) el.setAttribute('aria-label', ({ list: 'All stops', help: 'Turn on location', pass: 'Runner passcode', runs: 'My Runz', short: 'Shortcuts', sum: 'Run summary', stats: 'Runz stats', removal: 'Request removal', profile: 'Your profile' })[state.sheet] || 'Stop details');
+  if (open) el.setAttribute('aria-label', ({ list: 'All stops', help: 'Turn on location', pass: 'Runner passcode', runs: 'My Runz', short: 'Shortcuts', sum: 'Run summary', stats: 'Runz stats', removal: 'Request removal', profile: 'Your profile', court: 'The Royal Court', me: 'My stats' })[state.sheet] || 'Stop details');
   if (was) { const now = el.querySelector('.sheet-body'); if (now) now.scrollTop = was; }   // a refresh keeps your place in the list
 }
 function openSheet(name) { state.sheet = name; renderSheet(); }
@@ -1983,6 +2148,7 @@ function toast(msg, undoId) {
     el.appendChild(b);
   }
   el.classList.add('show');
+  toastAt = Date.now();
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('show'), undoId ? 7000 : msg.length > 44 ? 4200 : 2400);
 }
@@ -2226,7 +2392,7 @@ const actions = {
     } catch (err) { renderDock(); }
   },
   'pass-cancel': closeSheet,
-  'pass-forget': function () { state.pass = null; persist(); renderSheet(); toast('Signed out. You can still see every stop.'); },
+  'pass-forget': function () { state.pass = null; state.me = null; state.court = null; persist(); renderSheet(); toast('Signed out. You can still see every stop.'); },
   'pass-go': function () {
     const d = state.passDraft;
     if (!d || state.passBusy) return;
@@ -3036,7 +3202,10 @@ function menuHTML() {
   const n = state.runs.length;
   return '<button role="menuitem" data-act="build"><span class="badge">' + icon('route', 16) + '</span><span><b>Build Runz</b><small>' + (loadDraft() ? 'Carry on with the run you were drawing' : 'Draw a run on the map') + '</small></span></button>' +
     '<button role="menuitem" data-act="runs"><span class="badge hollow">' + icon('list', 16) + '</span><span><b>My Runz</b><small>' +
-    (n ? n + ' saved ' + (n > 1 ? 'runs' : 'run') : 'Nothing saved yet') + '</small></span></button>';
+    (n ? n + ' saved ' + (n > 1 ? 'runs' : 'run') : 'Nothing saved yet') + '</small></span></button>' +
+    (SHARED_ON ? '<button role="menuitem" data-act="court"><span class="badge hollow">' + icon('crown', 16) + '</span><span><b>The Royal Court</b><small>Run clubs, ranked</small></span></button>' +
+      '<button role="menuitem" data-act="me"><span class="badge hollow">' + icon('medal', 16) + '</span><span><b>My stats</b><small>' +
+      (state.pass && state.me ? esc(state.me.rank || 'Runner') + ', ' + commas(state.me.royalties) + plural(state.me.royalties, ' Royalty', ' Royalties') : 'Your rank and Royalties') + '</small></span></button>' : '');
 }
 function paceHTML() {
   return '<div class="pace"><button class="btn" data-act="pace" data-by="-15" aria-label="Faster pace">' + icon('minus', 18) + '</button><span>' + fmtPace(state.pace) +
@@ -3162,6 +3331,19 @@ Object.assign(actions, {
   menu: function () { state.menu = !state.menu; renderTop(); },
   build: function () { if (state.mode === 'run') closeRun(); closeSheet(); if (state.mode === 'browse') startBuild(null); else { state.menu = false; renderTop(); } },
   runs: function () { state.menu = false; renderTop(); if (state.mode === 'browse' || state.mode === 'run') openSheet('runs'); },
+  // The Royal Court and My stats are for signed-in runners: the passcode sheet comes first when it is needed
+  court: function () {
+    state.menu = false; renderTop();
+    if (!state.pass && state.mode !== 'browse') return toast('Close the run first, then sign in to see the court.');
+    if (state.mode === 'browse' || state.mode === 'run') needPass(function () { openCourt('court'); });
+  },
+  me: function () {
+    state.menu = false; renderTop();
+    if (!state.pass && state.mode !== 'browse') return toast('Close the run first, then sign in to see your stats.');
+    if (state.mode === 'browse' || state.mode === 'run') needPass(function () { openCourt('me'); });
+  },
+  'court-club': function (el) { loadCourt(Number(el.dataset.id) || null); },
+  'court-refresh': function () { loadCourt(state.court && state.court.club ? state.court.club.id : null); renderSheet(); },
   band: function (el) { state.rf = el.dataset.key; renderSheet(); },
   'run-open': function (el) { if (state.mode !== 'build') openRun(el.dataset.id); },
   'run-close': closeRun,
