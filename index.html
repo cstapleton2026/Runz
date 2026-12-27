@@ -234,6 +234,23 @@ body:not(.placing) #aim,body:not(.placing):not(.building) #hint,#hint:empty{disp
 .hill svg{width:100%;height:76px;border-radius:14px;background:rgba(255,255,255,.04)}
 .hill figcaption{display:flex;justify-content:space-between;gap:8px;font:600 12px/1.3 var(--text);color:var(--smoke);margin-top:7px}
 
+/* ---------- Verified ---------- */
+.ok{flex:none}
+.pin-ok{position:absolute;top:0;right:0;line-height:0;pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45));transition:transform .18s}
+#map[data-z=mid] .pin-ok{transform:translate(-4px,4px) scale(.86)}
+#map[data-z=far] .pin:not(.is-sel) .pin-ok{display:none}
+#map .pin.is-sel .pin-ok{transform:translate(4px,-4px)}
+.badge{position:relative}
+.ok-c{position:absolute;top:-4px;right:-6px;line-height:0}
+.vline{display:flex;align-items:flex-start;gap:7px;margin-top:8px;font:600 14px/1.35 var(--text);color:var(--chalk)}
+.vline .ok{margin-top:1px}
+.vline.off{color:var(--smoke);font-weight:500}
+.vbtn.vnear{color:var(--hivis);box-shadow:inset 0 0 0 2px var(--hivis)}
+.vbtn.vdone{color:var(--hivis);background:rgba(199,255,46,.14)}
+.actions.tight .lbl{display:none}
+.fine .ok{display:inline-block;vertical-align:-3px;margin-right:6px}
+@media (max-width:350px){.actions{gap:6px}.actions .go.short{flex:none;padding:0}.actions .go.short .lbl,.vbtn.vdone .lbl{display:none}.vbtn{flex:1}}
+
 /* ---------- Sheets ---------- */
 #scrim{position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:8;cursor:pointer}
 #sheet{position:absolute;left:0;right:0;bottom:0;z-index:9;max-width:540px;margin:0 auto;display:flex;flex-direction:column;
@@ -320,7 +337,7 @@ noscript{position:fixed;inset:0;display:grid;place-items:center;padding:30px;tex
 /* ================================================================
    2. Config and starter data
    ================================================================ */
-const VERSION = '1.3';
+const VERSION = '1.4';
 const STORE_KEY = 'runz:v1';
 // Shared stops live in a small hosted database (Supabase). Both values are meant to be public: this key can
 // only read stops and call the passcode-checked functions, and the passcode itself is never in this file.
@@ -336,6 +353,9 @@ const MAP_LIB_SRI = { js: 'sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7I
 const TILES = 'https://tiles.openfreemap.org';          // free vector tiles, no key
 const HOME = { center: [-74.008, 40.742], zoom: 11.3 };  // Hudson waterfront
 const FOLLOW_ZOOM = 14.6;
+const VERIFY_M = 160.934;                 // 0.1 mi: how close a runner has to be to verify a bathroom
+const CHECK_MS = 183 * 86400000;          // the checkmark lasts six months after the last verification
+const FIX_MS = 30000;                     // a GPS fix older than this does not prove where the runner is now
 
 const KINDS = {
   park:   { label: 'Park' },
@@ -349,7 +369,7 @@ const KINDS = {
 const ACCESS = { free: 'Free', customer: 'Customers only', key: 'Ask for key' };
 
 // Starter stops that ship with the app: [id, name, notes, lat, lng, kind, access].
-// They show as outlined pins and are labelled "not verified" until a runner confirms them.
+// They show as outlined pins, like every stop, until a runner verifies them on the spot.
 const SEEDS = [
   ['s01', 'Central Park – Bethesda Terrace', 'Reliable. Open dawn–dusk.', 40.7740, -73.9712, 'park', 'free'],
   ['s02', 'Central Park – Heckscher Playground', 'Near 7th Ave entrance.', 40.7686, -73.9776, 'park', 'free'],
@@ -401,12 +421,17 @@ const ICON = {
   swap: '<path d="M7 4 3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7"/>',
   loop: '<path d="M20 12a8 8 0 1 1-2.5-5.8M20 3.5v4.7h-4.7"/>',
   outback: '<path d="M4 7.5h12.5a4 4 0 0 1 0 8H8M11.5 12 8 15.5l3.5 3.5"/>',
-  bolt: '<path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/>'
+  bolt: '<path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/>',
+  check: '<path d="M5 12.6l4.4 4.4L19 7.4"/>'
 };
 const icon = (name, size) => '<svg viewBox="0 0 24 24" width="' + (size || 20) + '" height="' + (size || 20) +
   '" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[name] + '</svg>';
 const glyph = (kind, size) => '<svg viewBox="0 0 24 24" width="' + (size || 17) + '" height="' + (size || 17) +
   '" fill="currentColor" aria-hidden="true">' + (GLYPH[kind] || GLYPH.other) + '</svg>';
+// The Runz verified mark: a dark check on a lime rounded square, drawn here so it is ours alone.
+const okMark = (size) => '<svg class="ok" viewBox="0 0 24 24" width="' + size + '" height="' + size + '" aria-hidden="true">' +
+  '<rect x="2.5" y="2.5" width="19" height="19" rx="6.5" fill="#C7FF2E" stroke="#0B0C0E" stroke-width="2"/>' +
+  '<path d="M7.4 12.6l3.1 3.1 6.1-7" fill="none" stroke="#0B0C0E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 /* ================================================================
    3. Map style ("Runz night"): water reads as water, parks as parks,
@@ -573,6 +598,8 @@ function ago(ts) {
   if (s < 5184000) return Math.round(s / 86400) + ' days ago';
   return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
+const lastText = (ts) => { const a = ago(ts); return /(ago|now)$/.test(a) ? a : 'on ' + a; };      // "2 days ago" or "on Jun 3, 2026"
+const dayKey = (ts) => { const d = new Date(ts); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
 const isApple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
 function directionsURL(s) {
   const ll = s.lat.toFixed(6) + ',' + s.lng.toFixed(6);
@@ -597,14 +624,19 @@ function makeStop(o, src) {
   if (src === 'shared') {
     s.by = String(o.by || '').trim().slice(0, 20); s.editedBy = String(o.editedBy || '').trim().slice(0, 20);
     s.updatedAt = Number(o.updatedAt) || s.createdAt;
-    s.starter = !!o.starter;       // came with the app and no runner has checked it yet
+    s.starter = !!o.starter;       // came with the app and no runner has touched it yet
     s.pending = !!o.pending;       // changed on this phone, not on the server yet
+    s.vn = Math.max(0, Math.floor(Number(o.vn) || 0));     // verifications that counted
+    s.vat = s.vn ? Number(o.vat) || 0 : 0;                 // when the last one was
+    s.vby = String(o.vby || '').trim().slice(0, 20);       // and the runner who made it
   }
   s.west = westOfHudson(s);
   return s;
 }
-// Solid pins are stops a runner stands behind. Starter stops and map toilets stay outlined.
-const solid = (s) => s.src === 'mine' || (s.src === 'shared' && !s.starter);
+// Verified: a runner stood within 0.1 mi of the stop and said so, within the last six months.
+const verified = (s) => s.src === 'shared' && s.vat > 0 && Date.now() - s.vat < CHECK_MS;
+// Filled pins are verified stops. With no shared list (phone-only mode) a filled pin is a stop you added.
+const solid = (s) => SHARED_ON ? verified(s) : s.src === 'mine';
 
 const saved = store.load();
 const seeds = SEEDS.map((r) => makeStop({ id: r[0], name: r[1], notes: r[2], lat: r[3], lng: r[4], kind: r[5], access: r[6] }, 'seed'));
@@ -620,6 +652,11 @@ const state = {
   pass: null,                // { code, nick } once the runner passcode has been checked
   nick: typeof saved.nick === 'string' ? saved.nick.slice(0, 20) : '',
   device: /^[a-z0-9]{8,40}$/.test(saved.device || '') ? saved.device : '',
+  myv: (function () {        // stops this phone verified today, { id: day }: one a day counts
+    const out = {}, from = saved.myv && typeof saved.myv === 'object' ? saved.myv : {}, today = dayKey(Date.now());
+    Object.keys(from).forEach(function (k) { if (from[k] === today) out[k] = today; });
+    return out;
+  })(),
   after: null,               // what to carry on with once the passcode sheet succeeds
   passDraft: null, passMsg: '', passBusy: false,
   lastRemoved: null,
@@ -650,6 +687,7 @@ function stops() {
   const base = SHARED_ON && state.synced ? live : seeds.filter((s) => !state.hidden.has(s.id) && !state.shared.has(s.id)).concat(live);
   return base.concat(state.mine);
 }
+const mineToday = (id) => state.myv[id] === dayKey(Date.now());
 function getStop(id) {
   if (!id) return null;
   if (id.indexOf('osm:') === 0) return state.osm.get(id) || null;
@@ -660,7 +698,7 @@ function persist() {
     v: 1, loc: state.wantLoc, view: state.view, pace: state.pace, hidden: Array.from(state.hidden),
     stops: state.mine.map((s) => ({ id: s.id, name: s.name, notes: s.notes, lat: s.lat, lng: s.lng, kind: s.kind, access: s.access, createdAt: s.createdAt }))
   };
-  if (SHARED_ON) { d.device = state.device; d.pass = state.pass; d.nick = state.nick; d.outbox = state.outbox; }
+  if (SHARED_ON) { d.device = state.device; d.pass = state.pass; d.nick = state.nick; d.outbox = state.outbox; d.myv = state.myv; }
   return store.save(d);
 }
 function nearest() {
@@ -680,15 +718,16 @@ function nearest() {
 /* ================================================================
    4b. Shared stops: the list everyone sees
    ================================================================
-   Reading is open to anyone with the link. A change (add, edit, remove) is sent to a database function
+   Reading is open to anyone with the link. A change (add, edit, remove, verify) is sent to a database function
    together with the runner passcode; the server checks the passcode, so it never has to be in this file.
    A change shows on this phone at once and waits in the outbox until the server has it, which is what
    lets Runz work with no signal mid-run. */
 const PAGE = 1000;                      // Supabase hands back at most 1,000 rows per request by default
 const plain = (s) => ({ id: s.id, name: s.name, notes: s.notes, lat: s.lat, lng: s.lng, kind: s.kind, access: s.access,
-  createdAt: s.createdAt, updatedAt: s.updatedAt, by: s.by, editedBy: s.editedBy, starter: s.starter });
+  createdAt: s.createdAt, updatedAt: s.updatedAt, by: s.by, editedBy: s.editedBy, starter: s.starter, vn: s.vn, vat: s.vat, vby: s.vby });
 const fromRow = (r) => makeStop({ id: r.id, name: r.name, notes: r.notes, lat: r.lat, lng: r.lng, kind: r.kind, access: r.access,
-  createdAt: Date.parse(r.created_at) || 0, updatedAt: Date.parse(r.updated_at) || 0, by: r.added_by, editedBy: r.edited_by, starter: r.starter }, 'shared');
+  createdAt: Date.parse(r.created_at) || 0, updatedAt: Date.parse(r.updated_at) || 0, by: r.added_by, editedBy: r.edited_by, starter: r.starter,
+  vn: r.verify_count, vat: Date.parse(r.verified_at) || 0, vby: r.verified_by }, 'shared');
 function newId(n) {
   const abc = 'abcdefghijklmnopqrstuvwxyz0123456789', buf = new Uint8Array(n);
   if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(buf); else for (let i = 0; i < n; i++) buf[i] = Math.random() * 256;
@@ -699,10 +738,18 @@ function newId(n) {
 function validOp(op) {
   if (!op || typeof op !== 'object') return false;
   if (op.t === 'save') return !!makeStop(op.stop, 'shared');
+  if (op.t === 'verify') return typeof op.id === 'string' && op.dist >= 0 && op.dist <= 161;
   return (op.t === 'remove' || op.t === 'restore') && typeof op.id === 'string';
 }
 function applyOp(op) {
   if (op.t === 'remove') { state.shared.delete(op.id); return; }
+  if (op.t === 'verify') {                    // shown at once; the server has the last word on the count
+    const cur = state.shared.get(op.id);
+    const s = cur && makeStop(Object.assign(plain(cur), { vn: cur.vn + 1, vat: Math.max(cur.vat, op.at), vby: op.at >= cur.vat ? op.who : cur.vby,
+      starter: false, pending: true }), 'shared');
+    if (s) state.shared.set(s.id, s);
+    return;
+  }
   if (op.t === 'restore') {
     const back = op.was && makeStop(Object.assign({}, op.was, { pending: true }), 'shared');
     if (back) state.shared.set(back.id, back);
@@ -710,7 +757,7 @@ function applyOp(op) {
   }
   const cur = state.shared.get(op.stop.id);
   const s = makeStop(Object.assign({}, op.stop, cur
-    ? { createdAt: cur.createdAt, by: cur.by, editedBy: op.who, updatedAt: op.at, starter: false, pending: true }
+    ? { createdAt: cur.createdAt, by: cur.by, editedBy: op.who, updatedAt: op.at, starter: false, pending: true, vn: cur.vn, vat: cur.vat, vby: cur.vby }
     : { by: op.who, editedBy: '', updatedAt: op.stop.createdAt, starter: false, pending: true }), 'shared');
   if (s) state.shared.set(s.id, s);
 }
@@ -743,7 +790,7 @@ function api(path, body) {
   }, function (e) { clearTimeout(timer); throw e; });
 }
 
-const signature = () => (state.synced ? 'y' : 'n') + stops().map((s) => s.id + (s.updatedAt || '') + (s.pending ? 'p' : '') + (s.starter ? 's' : '')).join('|');
+const signature = () => (state.synced ? 'y' : 'n') + stops().map((s) => s.id + (s.updatedAt || '') + (s.pending ? 'p' : '') + (s.starter ? 's' : '') + (s.vn ? 'v' + s.vn + '.' + s.vat : '')).join('|');
 function redraw() {
   if (state.sel && !getStop(state.sel)) { state.sel = null; state.armed = null; }
   if (listOnly) return noMap();
@@ -757,7 +804,7 @@ function pull() {
   if (!SHARED_ON) return Promise.resolve(false);
   if (pulling) return pulling;
   const rows = [];
-  const page = (after) => api('stops?select=id,name,notes,lat,lng,kind,access,starter,added_by,edited_by,created_at,updated_at&order=id&limit=' + PAGE +
+  const page = (after) => api('stops?select=id,name,notes,lat,lng,kind,access,starter,added_by,edited_by,created_at,updated_at,verify_count,verified_at,verified_by&order=id&limit=' + PAGE +
     (after ? '&id=gt.' + after : '')).then(function (part) {
     if (!Array.isArray(part)) throw new Error('bad list');
     part.forEach((r) => rows.push(r));
@@ -787,6 +834,7 @@ function flush() {
     const s = op.stop;
     body.p_stop = { id: s.id, name: s.name, notes: s.notes, lat: s.lat, lng: s.lng, kind: s.kind, access: s.access, created_ms: s.createdAt };
   } else body.p_id = op.id;
+  if (op.t === 'verify') { body.p_dist = op.dist; body.p_at_ms = op.at; }      // the distance the phone measured and when; never where it was
   flushing = true;
   api('rpc/runz_' + op.t, body).then(function (r) {
     flushing = false; state.net = 'ok';
@@ -804,13 +852,14 @@ function flush() {
     }
     if (why === 'slow') { toast('Too many changes in a short time. Runz will try again in a few minutes.'); return retryLater(180000); }
     if (i >= 0) state.outbox.splice(i, 1);
+    if (op.t === 'verify') delete state.myv[op.id];      // it did not count, so the runner may try again
     persist();
     toast(why === 'gone' ? 'Someone removed that stop before your change arrived.'
-      : why === 'closed' ? 'Editing is switched off right now.' : 'That change could not be saved.');
+      : why === 'closed' ? 'Editing is switched off right now.' : op.t === 'verify' ? 'That verification could not be counted.' : 'That change could not be saved.');
     pull().then(function () { redraw(); flush(); });
   }, function () {
     flushing = false; state.net = 'off';
-    if (op.say && !op.told) { op.told = true; persist(); toast('No connection. Runz will share this when you’re back online.'); }
+    if ((op.say || op.t === 'verify') && !op.told) { op.told = true; persist(); toast('No connection. Runz will share this when you’re back online.'); }
     retryLater(30000);
   });
 }
@@ -995,8 +1044,14 @@ function syncPins() {
       pins.set(s.id, p);
     }
     p.marker.setLngLat([s.lng, s.lat]);
-    p.el.setAttribute('aria-label', s.name);
+    const okNow = SHARED_ON && verified(s);
+    p.el.setAttribute('aria-label', s.name + (okNow ? ', verified' : ''));
     p.el.classList.toggle('is-mine', solid(s));
+    if (!!p.ok !== okNow) {                     // the checkmark on a verified pin
+      p.ok = okNow;
+      if (okNow) { const m = document.createElement('span'); m.className = 'pin-ok'; m.innerHTML = okMark(18); p.el.appendChild(m); }
+      else { const m = p.el.querySelector('.pin-ok'); if (m) m.remove(); }
+    }
     p.el.classList.toggle('is-sel', state.sel === s.id);
     if (p.kind !== s.kind) { p.kind = s.kind; p.el.firstChild.innerHTML = glyph(s.kind); }
   });
@@ -1057,7 +1112,7 @@ function startLocation() {
 }
 function onPosition(pos) {
   const first = state.loc.status !== 'on';
-  state.loc = { status: 'on', lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy || 0 };
+  state.loc = { status: 'on', lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy || 0, at: Date.now() };
   if (!state.wantLoc) { state.wantLoc = true; persist(); }
   syncMe();
   if (listOnly) { if (first) noMap(); return; }
@@ -1066,6 +1121,7 @@ function onPosition(pos) {
     if (state.follow && state.mode === 'browse' && !state.sel && map && !map.isMoving()) map.easeTo({ center: [state.loc.lng, state.loc.lat], duration: 600 });
     liveUpdate();
   }
+  fixArrived();
 }
 function onPositionError(err) {
   if (err && err.code === 1) {                 // the runner, the browser or a sandbox said no
@@ -1074,7 +1130,7 @@ function onPositionError(err) {
     if (state.wantLoc) { state.wantLoc = false; persist(); }
     syncMe(); renderDock();
   } else if (state.loc.status !== 'on') { state.loc = { status: 'error' }; renderDock(); }
-  if (listOnly) noMap(); else hereFailed();
+  if (listOnly) noMap(); else { hereFailed(); if (verifyWait) noFix(); }
 }
 function flyToMe(firstFix) {
   if (!map || state.loc.status !== 'on') return;
@@ -1124,8 +1180,8 @@ function stripHTML() {
     state.nearId = n.stop.id;
     const d = distParts(n.d);
     const why = n.across ? 'Closest, but across the Hudson'
-      : n.stop.src === 'osm' ? (n.stop.name === 'Public toilet' ? 'Closest to you, not verified yet' : 'Public toilet, closest to you')
-      : n.stop.access === 'free' ? 'Closest to you' : 'Closest to you, ' + ACCESS[n.stop.access].toLowerCase();
+      : n.stop.src === 'osm' ? (n.stop.name === 'Public toilet' ? (SHARED_ON ? 'Closest to you, not in Runz yet' : 'Closest to you, not verified yet') : 'Public toilet, closest to you')
+      : (n.stop.access === 'free' ? 'Closest to you' : 'Closest to you, ' + ACCESS[n.stop.access].toLowerCase()) + (verified(n.stop) ? ', verified ' + lastText(n.stop.vat) : '');
     return '<button class="strip glass" data-act="nearest"><span class="dist" id="near-d">' + d.n + '<small>' + d.u + '</small></span>' +
       '<span class="what"><b>' + esc(n.stop.name) + '</b><span>' + why + '</span></span>' + icon('chev', 18) + '</button>';
   }
@@ -1144,6 +1200,16 @@ function armButton(act, ic, label) {
   return '<button class="btn' + (armed ? ' is-armed' : '') + '" data-act="' + act + '" aria-label="' + label + ' this stop">' +
     icon(ic, 18) + (armed ? label + '?' : '') + '</button>';
 }
+// What a card says about verification: how often, when last, and by whom.
+function verifyText(s) {
+  if (!s.vn) return 'Not verified yet';
+  const who = s.vby ? ' by ' + esc(s.vby) : '', when = lastText(s.vat);
+  if (!verified(s)) return 'Verified ' + (s.vn > 1 ? s.vn + ' times' : 'once') + ', but not in the last 6 months. Last ' + when + who + '.';
+  return s.vn > 1 ? 'Verified ' + s.vn + ' times. Last ' + when + who + '.' : 'Verified once, ' + when + who + '.';
+}
+// The round type badge that leads a row. A verified stop is filled and carries the check.
+const stopBadge = (s, size) => '<span class="badge' + (solid(s) ? '' : ' hollow') + '">' + glyph(s.kind, size) +
+  (SHARED_ON && verified(s) ? '<i class="ok-c">' + okMark(15) + '</i>' : '') + '</span>';
 function cardHTML(s) {
   const osm = s.src === 'osm';
   const tags = [];
@@ -1152,13 +1218,18 @@ function cardHTML(s) {
   const sh = s.src === 'shared';
   if (sh && s.pending) tags.push('<span class="tag warn">Waiting to sync</span>');
   if (s.src === 'mine' && SHARED_ON) tags.push('<span class="tag warn">Only on this phone</span>');
-  tags.push('<span class="tag">' + (osm ? 'Not verified by a runner yet' : s.src === 'seed' || (sh && s.starter) ? 'Starter stop, not verified'
+  tags.push('<span class="tag">' + (osm ? (SHARED_ON ? 'Not in Runz yet' : 'Not verified by a runner yet') : s.src === 'seed' || (sh && s.starter) ? (SHARED_ON ? 'Starter stop' : 'Starter stop, not verified')
     : sh && s.editedBy && s.updatedAt > s.createdAt + 1000 ? 'Updated ' + ago(s.updatedAt) + ' by ' + esc(s.editedBy)
     : sh ? 'Added ' + ago(s.createdAt) + (s.by ? ' by ' + esc(s.by) : '')
     : s.createdAt ? 'Added ' + ago(s.createdAt) : 'Added by you') + '</span>');
   const edit = '<button class="btn" data-act="edit" aria-label="Edit this stop">' + icon('edit', 18) + '</button>';
-  let actions = '<a class="btn go" href="' + directionsURL(s) + '" target="_blank" rel="noopener">' + icon('go', 18) + 'Directions</a>';
-  if (sh) actions += edit + armButton('remove', 'trash', 'Remove');
+  const done = sh && mineToday(s.id);
+  const verify = '<button class="btn vbtn' + (done ? ' vdone' : sh && nearNow(s) ? ' vnear' : '') + '" id="v-btn" data-act="verify" aria-pressed="' + done + '">' +
+    icon('check', 18) + '<span class="lbl">' + (done ? 'Verified' : 'Verify') + '</span></button>';
+  // A shared stop has four buttons in the row, so its directions button is the short "Go".
+  let actions = sh ? '<a class="btn go short" href="' + directionsURL(s) + '" target="_blank" rel="noopener" aria-label="Go: walking directions">' + icon('go', 18) + '<span class="lbl">Go</span></a>'
+    : '<a class="btn go" href="' + directionsURL(s) + '" target="_blank" rel="noopener">' + icon('go', 18) + 'Directions</a>';
+  if (sh) actions += verify + edit + armButton('remove', 'trash', 'Remove');
   else if (s.src === 'mine') actions += edit + armButton('delete', 'trash', 'Delete') + (SHARED_ON ? '<button class="btn" data-act="share">Share</button>' : '');
   else if (s.src === 'seed') actions += SHARED_ON ? '' : armButton('hide', 'hide', 'Hide');
   else actions += '<button class="btn" data-act="adopt">' + icon('plus', 18) + (SHARED_ON ? 'Add to Runz' : 'Save as mine') + '</button>';
@@ -1167,8 +1238,10 @@ function cardHTML(s) {
     '<span>' + (osm ? 'From OpenStreetMap' : KINDS[s.kind].label) + '</span>' +
     (state.loc.status === 'on' ? '<span class="d" id="card-d">' + distText(miles(state.loc, s)) + '</span>' : '') +
     '<button class="x" data-act="close" aria-label="Close">' + icon('close', 16) + '</button></div>' +
-    '<h2>' + esc(s.name) + '</h2>' + (s.notes ? '<p class="notes">' + esc(s.notes) + '</p>' : '') +
-    '<div class="tags">' + tags.join('') + '</div><div class="actions">' + actions + '</div></article>';
+    '<h2>' + esc(s.name) + '</h2>' +
+    (sh ? '<p class="vline' + (verified(s) ? '' : ' off') + '">' + (verified(s) ? okMark(18) : '') + '<span>' + verifyText(s) + '</span></p>' : '') +
+    (s.notes ? '<p class="notes">' + esc(s.notes) + '</p>' : '') +
+    '<div class="tags">' + tags.join('') + '</div><div class="actions' + (sh && state.armed === 'remove' ? ' tight' : '') + '">' + actions + '</div></article>';
 }
 function barHTML() {
   if (state.mode === 'build') return buildBarHTML();
@@ -1190,7 +1263,12 @@ function renderDock() {
 function liveUpdate() {
   if (state.mode !== 'browse' || state.loc.status !== 'on') return;
   const s = getStop(state.sel);
-  if (s) { const el = $('card-d'); if (el) el.textContent = distText(miles(state.loc, s)); else renderDock(); return; }
+  if (s) {
+    const el = $('card-d'), v = $('v-btn');
+    if (el) el.textContent = distText(miles(state.loc, s)); else renderDock();
+    if (v && !v.classList.contains('vdone')) v.classList.toggle('vnear', nearNow(s));      // close enough to verify: the button says so
+    return;
+  }
   const n = nearest(), el = $('near-d');
   if (!n || !el || n.stop.id !== state.nearId) return renderDock();
   const d = distParts(n.d);
@@ -1207,8 +1285,9 @@ function listRows(asLinks) {
   return rows.map(function (r) {
     const s = r.s;
     const kind = KINDS[s.kind].label;
-    const sub = (r.far ? 'Across the Hudson, ' + kind.toLowerCase() : kind) + (s.access === 'free' ? '' : ', ' + ACCESS[s.access].toLowerCase());
-    const inner = '<span class="badge' + (solid(s) ? '' : ' hollow') + '">' + glyph(s.kind, 18) + '</span>' +
+    const sub = (r.far ? 'Across the Hudson, ' + kind.toLowerCase() : kind) + (s.access === 'free' ? '' : ', ' + ACCESS[s.access].toLowerCase()) +
+      (verified(s) ? ', verified ' + lastText(s.vat) : '');
+    const inner = stopBadge(s, 18) +
       '<span class="what"><b>' + esc(s.name) + '</b><span>' + esc(sub) + '</span></span>' + (on ? '<span class="d">' + distText(r.d) + '</span>' : '');
     return asLinks ? '<a class="row" href="' + directionsURL(s) + '" target="_blank" rel="noopener">' + inner + '</a>'
                    : '<button class="row" data-act="pick" data-id="' + esc(s.id) + '">' + inner + '</button>';
@@ -1220,11 +1299,10 @@ function sheetHTML() {
   if (state.sheet === 'list') {
     const hid = state.hidden.size, own = state.mine.length;
     if (SHARED_ON) return head(stops().length + ' stops') + '<div class="sheet-body">' + listRows(false) +
-      '<p class="fine"><span class="key"></span>Solid pins are stops a runner added or checked. <span style="white-space:nowrap"><span class="key o"></span>Outlined</span> pins are starter stops and ' +
-      'OpenStreetMap public toilets that no runner has checked yet.</p>' +
+      '<p class="fine">' + okMark(15) + 'A runner stood within 0.1 mi and verified it in the last 6 months. To verify a bathroom, open it when you’re there and tap Verify.</p>' +
       '<p class="fine" id="sync-line">' + syncLine() + '</p>' +
       (state.pass ? '<p class="fine">Adding stops as <b>' + esc(state.pass.nick) + '</b>. <button data-act="pass-forget">Sign out</button></p>'
-        : '<p class="fine"><button data-act="pass-open">Enter the runner passcode</button> to add or fix a stop.</p>') +
+        : '<p class="fine"><button data-act="pass-open">Enter the runner passcode</button> to add, fix or verify a stop.</p>') +
       (own ? '<p class="fine">' + own + (own > 1 ? ' stops are' : ' stop is') + ' only on this phone. <button data-act="share-all">Share ' + (own > 1 ? 'them' : 'it') + ' with everyone</button></p>' : '') +
       '<p class="fine">Runz ' + VERSION + '. Map data from OpenStreetMap, served by OpenFreeMap.</p></div>';
     return head(stops().length + ' stops') + '<div class="sheet-body">' + listRows(false) +
@@ -1246,7 +1324,7 @@ function sheetHTML() {
     const d = state.passDraft;
     return '<div class="sheet-head"><button class="link" data-act="pass-cancel">Cancel</button><h2 style="text-align:center">Runner passcode</h2>' +
       '<button class="link save" id="p-go" data-act="pass-go" disabled>Continue</button></div>' +
-      '<div class="sheet-body"><p class="fine" style="margin-top:6px">Everyone can see the stops. Adding or changing one needs the runner passcode.</p>' +
+      '<div class="sheet-body"><p class="fine" style="margin-top:6px">Everyone can see the stops. Adding, changing or verifying one needs the runner passcode.</p>' +
       '<label class="field"><span>Passcode</span><input id="p-code" type="text" maxlength="40" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" value="' + esc(d.code) + '"></label>' +
       '<p class="fine err" id="p-err" role="alert">' + esc(state.passMsg) + '</p>' +
       '<label class="field"><span>Your name</span><input id="p-nick" type="text" maxlength="20" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Shown on stops you add" value="' + esc(d.nick) + '"></label></div>';
@@ -1350,6 +1428,49 @@ function endDraft() {
   document.body.classList.remove('placing');
   closeSheet(); renderTop(); renderDock();
 }
+/* ---- Verifying: a runner within 0.1 mi says the bathroom is there ---- */
+let verifyWait = null;                         // { id, timer } while a Verify tap waits for a fresh GPS fix
+const fixOk = () => state.loc.status === 'on' && Date.now() - state.loc.at <= FIX_MS && state.loc.acc <= VERIFY_M;
+const metresTo = (s) => miles(state.loc, s) * 1609.344;
+const nearNow = (s) => fixOk() && metresTo(s) <= VERIFY_M;
+// quiet: nobody tapped Verify (a stop was just added), so say nothing unless it works.
+function tryVerify(id, quiet) {
+  const s = getStop(id);
+  if (!s || s.src !== 'shared' || mineToday(id)) return;
+  if (!fixOk()) return waitForFix(id, quiet);
+  const m = metresTo(s);
+  if (m > VERIFY_M) {
+    if (!quiet) toast('Get within 0.1 mi to verify. You’re ' + (m < 400 ? Math.round(m * 3.28084 / 10) * 10 + ' ft away, and 0.1 mi is 528 ft.' : distText(m / 1609.344) + ' away.'));
+    return;
+  }
+  state.myv[id] = dayKey(Date.now());
+  queue({ t: 'verify', id: id, dist: Math.round(m) });
+  toast('Verified. Thanks for checking.');
+}
+function waitForFix(id, quiet) {               // the last fix is old, vague or missing: ask the phone again
+  if (state.loc.status === 'denied' || !('geolocation' in navigator)) return noFix(quiet);
+  if (verifyWait) clearTimeout(verifyWait.timer);
+  verifyWait = { id: id, quiet: !!quiet, timer: setTimeout(noFix, 12000) };
+  if (!quiet) toast('Checking where you are…');
+  startLocation();
+}
+function noFix(q) {
+  const w = verifyWait;                        // say nothing if nobody asked, or the runner has moved on to something else
+  const quiet = q === true || !!(w && (w.quiet || state.sel !== w.id || state.mode !== 'browse' || state.sheet));
+  const vague = state.loc.status === 'on' && state.loc.acc > VERIFY_M && Date.now() - state.loc.at <= FIX_MS;
+  if (w) { clearTimeout(w.timer); verifyWait = null; }
+  if (quiet) return;
+  if (state.loc.status === 'denied') { toast('Turn on location to verify. Runz checks that you’re within 0.1 mi.'); return openSheet('help'); }
+  toast(vague ? 'Your phone only knows roughly where you are. Try again out in the open, or turn on Precise Location for Safari.'
+    : 'Can’t tell where you are right now. Try again in a moment.');
+}
+function fixArrived() {                        // every GPS fix: carry on with a Verify that was waiting for one
+  if (!verifyWait || !fixOk()) return;
+  const id = verifyWait.id, quiet = verifyWait.quiet;
+  clearTimeout(verifyWait.timer); verifyWait = null;
+  if (state.sel === id && state.mode === 'browse') tryVerify(id, quiet);      // only if the runner is still looking at that stop
+}
+
 let armTimer = 0;
 function arm(act, run) {
   clearTimeout(armTimer);
@@ -1381,6 +1502,12 @@ const actions = {
     if (!s || (s.src !== 'mine' && s.src !== 'shared')) return;
     const go = function () { openForm({ id: s.id, name: s.name, notes: s.notes, kind: s.kind, access: s.access, lat: s.lat, lng: s.lng }); };
     if (s.src === 'mine') go(); else needPass(go);
+  },
+  verify: function () {
+    const s = getStop(state.sel);
+    if (!s || s.src !== 'shared') return;
+    if (mineToday(s.id)) return toast('You verified this one today. It counts once a day.');
+    needPass(function () { tryVerify(s.id); });
   },
   adopt: function () {
     const s = getStop(state.sel);
@@ -1445,11 +1572,15 @@ const actions = {
       const old = d.id ? state.shared.get(d.id) : null;
       if (d.id && !old) { endDraft(); toast('That stop is no longer on the map.'); return; }
       const id = old ? old.id : 'u' + newId(12);
+      // Adding a bathroom while standing at it is the first verification.
+      const fresh = fixOk(), here = !old && fresh ? miles(state.loc, { lat: d.lat, lng: d.lng }) * 1609.344 : Infinity;
       endDraft();
-      queue({ t: 'save', say: old ? 'Stop updated for everyone' : 'Stop shared with everyone',
+      queue({ t: 'save', say: old ? 'Stop updated for everyone' : here <= VERIFY_M ? 'Stop added and verified' : 'Stop shared with everyone',
         stop: { id: id, name: name.slice(0, 60), notes: String(d.notes || '').trim().slice(0, 240), lat: d.lat, lng: d.lng, kind: d.kind, access: d.access,
           createdAt: old ? old.createdAt : Date.now() } });
+      if (here <= VERIFY_M && state.pass) { state.myv[id] = dayKey(Date.now()); queue({ t: 'verify', id: id, dist: Math.round(here) }); }
       select(id);
+      if (!old && !fresh && state.loc.status === 'on' && state.pass) waitForFix(id, true);      // the last fix is old: ask again, then verify if the runner is here
       if (!state.pass) openPass(flush, 'Enter the passcode to finish saving.');
       return;
     }
@@ -2233,7 +2364,7 @@ function runCardHTML() {
     '<button class="x" data-act="run-close" aria-label="Close">' + icon('close', 16) + '</button></div>' +
     '<h2>' + esc(v.name) + '</h2><div class="tags"><span class="tag free">' + fmtMi(m.d) + ' mi</span>' +
     (m.up == null ? '' : '<span class="tag">' + fmtFt(m.up) + ' ft climb' + (m.part ? ', in part' : '') + '</span>') + '<span class="tag">' + fmtDur(m.d / M_PER_MI * state.pace) + '</span>' +
-    '<span class="tag">' + upper(bathText(n)) + ' within 0.1 mi</span></div>' +
+    '<span class="tag">' + upper(bathText(n)) + ' within 0.1 mi' + (SHARED_ON && n ? ', ' + v.near.list.filter((x) => verified(x.stop)).length + ' verified' : '') + '</span></div>' +
     '<div class="actions"><button class="btn go" data-act="run-details">Details</button>' +
     '<button class="btn" data-act="run-edit" aria-label="Edit this run">' + icon('edit', 18) + '</button>' +
     '<button class="btn' + (sure ? ' is-armed' : '') + '" data-act="run-del" aria-label="Delete this run">' + icon('trash', 18) + (sure ? 'Delete?' : '') + '</button></div></article>';
@@ -2260,11 +2391,12 @@ function hillHTML(m) {
 function sumLive(v) {                         // the part of the summary that changes while the sheet is open
   const m = v.m, L = v.near.list, g = v.near.gap;
   let h = statsHTML(m) + (state.paceOpen ? paceHTML() : '') + hillHTML(m) +
-    '<h3 class="sub">' + (L.length ? upper(bathText(L.length)) + ' within 0.1 mi' : 'No bathrooms within 0.1 mi of this run') + '</h3>';
+    '<h3 class="sub">' + (L.length ? upper(bathText(L.length)) + ' within 0.1 mi' + (SHARED_ON ? ', ' + L.filter((x) => verified(x.stop)).length + ' verified' : '')
+      : 'No bathrooms within 0.1 mi of this run') + '</h3>';
   L.forEach(function (x) {
     const s = x.stop, off = Math.min.apply(null, x.passes.map((q) => q.off));
-    h += '<div class="row"><span class="badge' + (solid(s) ? '' : ' hollow') + '">' + glyph(s.kind, 18) + '</span><span class="what"><b>' + esc(s.name) + '</b><span>' +
-      whereText(x.passes, m.d, false) + '</span></span><span class="d">' +
+    h += '<div class="row">' + stopBadge(s, 18) + '<span class="what"><b>' + esc(s.name) + '</b><span>' +
+      whereText(x.passes, m.d, false) + (SHARED_ON ? verified(s) ? ', verified ' + lastText(s.vat) : ', not verified' : '') + '</span></span><span class="d">' +
       (off < 15 ? 'On route' : Math.max(10, Math.round(off * 3.28084 / 10) * 10) + ' ft off') + '</span></div>';
   });
   if (g && m.d > 0) h += '<p class="fine">Longest stretch with no bathroom: <b>' + fmtMi(g.len, 1) + ' mi</b>' +
