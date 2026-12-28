@@ -69,15 +69,17 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 #map .maplibregl-ctrl-attrib-button{filter:invert(1);opacity:.8;background-color:transparent}
 
 /* ---------- Pins ---------- */
-/* 2.4, the simple map. Every bathroom is the same 22-point circle: open with a lime outline when no runner has verified
-   it, filled lime with the check inside when one has. (Closed right now: a red outline and a red line through it, in
-   the Reports section further down.) No type icon in the dot, no shadow, no badge: the dots the map draws itself for
-   bathrooms nobody has added (layers "dots" and "dots-x") are made to the same measures. The tap target stays 44 points. */
+/* The simple map (2.4), with the toilet marker (2.5). A bathroom no runner has verified is an open 22-point circle with a
+   lime outline; the dots the map draws itself for bathrooms nobody has added (layers "dots" and "dots-x") are made to the
+   same measures. A verified bathroom (.is-ok) is a 32-point lime circle with a black toilet in it and the check badge on
+   its top-left corner. (Closed right now: a red outline and a red line through it, in the Reports section further down.)
+   Zoomed far out the toilet and the check drop away and it is a plain filled dot. The tap target stays 44 points. */
 .pin{width:44px;height:44px;display:grid;place-items:center;cursor:pointer;z-index:1}
-.pin-dot{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;
+.pin-dot{position:relative;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;
   background:var(--night);color:var(--ink);box-shadow:inset 0 0 0 2.5px var(--hivis);
   transition:transform .18s cubic-bezier(.3,1.4,.6,1),box-shadow .18s}
 .pin.is-mine .pin-dot{background:var(--hivis);box-shadow:none}
+.pin.is-ok .pin-dot{width:32px;height:32px}
 .pin-dot svg{display:block;transition:opacity .15s}
 #map[data-z=mid] .pin-dot{transform:scale(.78)}
 #map[data-z=far] .pin-dot{transform:scale(.5)}
@@ -254,7 +256,7 @@ body:not(.placing) #aim,body:not(.placing):not(.building) #hint,#hint:empty{disp
 
 /* ---------- Verified ---------- */
 .ok{flex:none}
-.pin-ok{line-height:0;pointer-events:none}
+.pin-ok{position:absolute;left:-5px;top:-5px;line-height:0;pointer-events:none;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45))}
 .badge{position:relative}
 .ok-c{position:absolute;top:-4px;right:-6px;line-height:0}
 .vline{display:flex;align-items:flex-start;gap:7px;margin-top:8px;font:600 14px/1.35 var(--text);color:var(--chalk)}
@@ -276,6 +278,7 @@ body:not(.placing) #aim,body:not(.placing):not(.building) #hint,#hint:empty{disp
 #map .pin.st-closed.is-sel .pin-dot{box-shadow:inset 0 0 0 2.5px var(--closed),0 0 0 3px #fff,0 0 24px rgba(199,255,46,.6)}
 .pin.st-closed::before{content:"";position:absolute;left:50%;top:50%;width:3px;height:32px;margin:-16px 0 0 -1.5px;border-radius:2px;background:var(--closed);
   box-shadow:0 0 0 1.5px var(--night);transform:rotate(45deg);pointer-events:none;z-index:1;transition:transform .18s}
+.pin.is-ok.st-closed::before{height:46px;margin-top:-23px}
 #map[data-z=mid] .pin.st-closed::before{transform:rotate(45deg) scale(.78)}
 #map[data-z=far] .pin.st-closed::before{transform:rotate(45deg) scale(.5)}
 #map .pin.is-sel.st-closed::before{transform:rotate(45deg) scale(1.3)}
@@ -468,7 +471,7 @@ noscript{position:fixed;inset:0;display:grid;place-items:center;padding:30px;tex
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="nomap" hidden></div>
 </div>
-<noscript>Runz 2.4 needs JavaScript turned on to show the map.</noscript>
+<noscript>Runz 2.5 needs JavaScript turned on to show the map.</noscript>
 
 <script>
 (function () {
@@ -477,7 +480,7 @@ noscript{position:fixed;inset:0;display:grid;place-items:center;padding:30px;tex
 /* ================================================================
    2. Config and starter data
    ================================================================ */
-const VERSION = '2.4';
+const VERSION = '2.5';
 const STORE_KEY = 'runz:v1';
 // Shared stops live in a small hosted database (Supabase). Both values are meant to be public: this key can
 // only read stops and call the passcode-checked functions, and the passcode itself is never in this file.
@@ -572,11 +575,17 @@ const icon = (name, size) => '<svg viewBox="0 0 24 24" width="' + (size || 20) +
 const glyph = (kind, size) => '<svg viewBox="0 0 24 24" width="' + (size || 17) + '" height="' + (size || 17) +
   '" fill="currentColor" aria-hidden="true">' + (GLYPH[kind] || GLYPH.other) + '</svg>';
 // The Runz verified mark: a dark check on a lime rounded square, drawn here so it is ours alone.
-// the check inside a verified dot on the map (the dot itself is the lime badge)
-const PIN_CHECK = '<span class="pin-ok"><svg class="ok" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M5.6 12.9l4.1 4.1 8.7-9.6" fill="none" stroke="#0B0C0E" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
 const okMark = (size) => '<svg class="ok" viewBox="0 0 24 24" width="' + size + '" height="' + size + '" aria-hidden="true">' +
   '<rect x="2.5" y="2.5" width="19" height="19" rx="6.5" fill="#C7FF2E" stroke="#0B0C0E" stroke-width="2"/>' +
   '<path d="M7.4 12.6l3.1 3.1 6.1-7" fill="none" stroke="#0B0C0E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// What goes in the dot of a verified bathroom on the map (2.5): a toilet, the throne, in black on the lime circle (drawn for
+// Runz: lid with its button, tank, seat, bowl and foot), and the same check badge as everywhere else, on the top-left corner.
+const PIN_CHECK = '<svg class="wc" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="#0B0C0E" d="' +
+  'M10.5 2.3a.8.8 0 0 1 .8-.8h1.4a.8.8 0 0 1 .8.8v.5h3.3a1.7 1.7 0 0 1 1.7 1.7v.3h-13v-.3a1.7 1.7 0 0 1 1.7-1.7h3.3z' +
+  'M5.9 5.7h12.2l-.75 5a1 1 0 0 1-1 .85H7.65a1 1 0 0 1-1-.85z' +
+  'M12 12.2c3.9 0 7.1.55 7.1 1.25S15.9 14.7 12 14.7s-7.1-.55-7.1-1.25S8.1 12.2 12 12.2z' +
+  'M5 14.9c1.9.45 4.3.7 7 .7s5.1-.25 7-.7c-.2 2.3-1.6 4.2-3.6 5.15l.55 2.3a.85.85 0 0 1-.83 1.05H8.88a.85.85 0 0 1-.83-1.05l.55-2.3C6.6 19.1 5.2 17.2 5 14.9z' +
+  '"/></svg><span class="pin-ok">' + okMark(15) + '</span>';
 
 /* ================================================================
    3. Map style ("Runz night"): water reads as water, parks as parks,
@@ -2299,13 +2308,15 @@ function syncPins() {
     p.marker.setLngLat([s.lng, s.lat]);
     const okNow = SHARED_ON && verified(s);
     const st = ringState(s);
-    // 2.4, the simple map: an open lime circle, filled with the check inside once verified, red with a line through it when
-    // closed right now. Whose throne it is, and that it is open, are on the card and in the list; here they are only said,
-    // for a screen reader. The type of bathroom is on the card too, no longer drawn in the dot.
+    // The simple map (2.4): an open lime circle until a runner has verified it, red with a line through it when closed right
+    // now. Verified (2.5): a bigger lime circle with the toilet in it and the check on its corner. Whose throne it is, and
+    // that it is open, are on the card and in the list; here they are only said, for a screen reader. The type of bathroom
+    // is on the card too, not drawn in the dot.
     p.el.setAttribute('aria-label', s.name + (myThrone(s) ? ', your throne' : '') + (okNow ? ', verified' : '') + (st ? (st.by === 'report' ? ', reported ' + st.st : ', ' + st.st + ' now') : ''));
     p.el.classList.toggle('st-closed', !!st && st.st === 'closed');
     p.el.classList.toggle('is-mine', solid(s));
-    if (!!p.ok !== okNow) { p.ok = okNow; p.el.firstChild.innerHTML = okNow ? PIN_CHECK : ''; }      // the check inside a verified dot
+    p.el.classList.toggle('is-ok', okNow);
+    if (!!p.ok !== okNow) { p.ok = okNow; p.el.firstChild.innerHTML = okNow ? PIN_CHECK : ''; }      // the toilet and the check of a verified one
     p.el.classList.toggle('is-sel', state.sel === s.id);
   });
   pins.forEach(function (p, id) { if (!want.has(id)) { p.marker.remove(); pins.delete(id); } });
@@ -2608,7 +2619,7 @@ function sheetHTML() {
     const hid = state.hidden.size, own = state.mine.length;
     if (SHARED_ON) return head(stops().length + ' stops') + '<div class="sheet-body">' + listRows(false) +
       '<p class="fine">' + okMark(15) + 'A runner stood within 0.1 mi and verified it in the last 6 months. To verify a bathroom, open it when you’re there and tap Verify.</p>' +
-      '<p class="fine">On the map an open circle is a bathroom no runner has verified yet. Some of those come from New York City’s list and from OpenStreetMap and are not in Runz until a runner adds them. A red circle with a line through it is closed right now, by a runner’s report or by the hours the city posts. The hours come from NYC Open Data and are not live.</p>' +
+      '<p class="fine">On the map a lime circle with a toilet and the check is a verified bathroom. An open circle is one no runner has verified yet. Some of those come from New York City’s list and from OpenStreetMap and are not in Runz until a runner adds them. A red circle with a line through it is closed right now, by a runner’s report or by the hours the city posts. The hours come from NYC Open Data and are not live.</p>' +
       '<p class="fine" id="sync-line">' + syncLine() + '</p>' +
       (state.pass ? '<p class="fine" id="who">Adding stops as <b>' + esc(state.pass.nick) + '</b>' +
         (state.prof.title || state.prof.club ? ' (' + [TITLES[state.prof.title], state.prof.club].filter(Boolean).map(esc).join(', ') + ')' : '') +
