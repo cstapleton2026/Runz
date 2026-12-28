@@ -282,6 +282,20 @@ body:not(.placing) #aim,body:not(.placing):not(.building) #hint,#hint:empty{disp
 .sline i{width:10px;height:10px;border-radius:50%;flex:none;background:var(--open)}
 .sline.closed i{background:var(--closed)}
 .sline.closed{color:#FFB3AE}
+.hline{display:flex;align-items:center;gap:8px;width:100%;margin:6px 0 0;padding:0;border:0;background:none;text-align:left;font:600 14px/1.3 var(--text);color:var(--chalk)}
+.hline i{width:10px;height:10px;border-radius:50%;flex:none;background:var(--open)}
+.hline.closed i{background:var(--closed)}
+.hline.maybe i{background:var(--warn)}
+.hline.none i{display:none}
+.hline span{flex:1;min-width:0}
+.hline svg{flex:none;opacity:.7;transition:transform .15s}
+.hline[aria-expanded=true] svg{transform:rotate(90deg)}
+.hrs{margin-top:8px;padding:9px 11px;border-radius:12px;background:rgba(255,255,255,.07);max-height:26vh;overflow:auto;-webkit-overflow-scrolling:touch;font:400 13px/1.45 var(--text);color:var(--chalk)}
+.hrs p{margin:0 0 4px}
+.hrs .hx{opacity:.8}
+.hrs .hf{margin:6px 0 0;font-size:12px;opacity:.65}
+/* With the hours open a card can be taller than a small phone: it scrolls inside itself, never off the top of the screen. */
+.card{max-height:calc(100vh - 92px);max-height:calc(100dvh - 92px);overflow-y:auto;-webkit-overflow-scrolling:touch}
 .rline{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-top:7px;font:500 13px/1.2 var(--text);color:var(--smoke)}
 .rline b{font:800 15px/1 var(--round);color:var(--chalk);margin-right:-3px}
 .rline .tg{padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.08);font-weight:600}
@@ -463,7 +477,7 @@ noscript{position:fixed;inset:0;display:grid;place-items:center;padding:30px;tex
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="nomap" hidden></div>
 </div>
-<noscript>Runz 2.2 needs JavaScript turned on to show the map.</noscript>
+<noscript>Runz 2.3 needs JavaScript turned on to show the map.</noscript>
 
 <script>
 (function () {
@@ -472,7 +486,7 @@ noscript{position:fixed;inset:0;display:grid;place-items:center;padding:30px;tex
 /* ================================================================
    2. Config and starter data
    ================================================================ */
-const VERSION = '2.2';
+const VERSION = '2.3';
 const STORE_KEY = 'runz:v1';
 // Shared stops live in a small hosted database (Supabase). Both values are meant to be public: this key can
 // only read stops and call the passcode-checked functions, and the passcode itself is never in this file.
@@ -595,7 +609,11 @@ function mapStyle() {
   return {
     version: 8,
     glyphs: TILES + '/fonts/{fontstack}/{range}.pbf',
-    sources: { omt: { type: 'vector', url: TILES + '/planet' } },
+    sources: { omt: { type: 'vector', url: TILES + '/planet' },
+      // Bathrooms that are not Runz pins yet: the map's own toilets and the city's list, each bathroom once (see dedupe).
+      // (The city's list is credited where its hours are read: on the card and in the list of stops. The line of map
+      // credits stays as it was.)
+      dots: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } } },
     layers: [
       { id: 'land', type: 'background', paint: { 'background-color': LAND } },
       Object.assign({ id: 'reserve', type: 'fill', filter: poly, paint: { 'fill-color': GREEN, 'fill-opacity': 0.45 } }, src('park')),
@@ -661,7 +679,15 @@ function mapStyle() {
       // Public toilets mapped by OpenStreetMap volunteers. They ride along in the map tiles for free.
       Object.assign({ id: 'toilets', type: 'circle', minzoom: 13.5, filter: cls('toilets'),
         paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 13.5, 3.5, 15, 5, 18, 7],
-          'circle-color': LAND, 'circle-stroke-color': '#C7FF2E', 'circle-stroke-width': 2 } }, src('poi'))
+          'circle-color': LAND, 'circle-stroke-color': '#C7FF2E', 'circle-stroke-width': 2,
+          // From 2.3 this layer is not seen: the app reads these toilets out of the tiles and draws them in "dots" below,
+          // so a toilet that is also a Runz pin or a city bathroom shows once.
+          'circle-opacity': 0, 'circle-stroke-opacity': 0 } }, src('poi')),
+      // Green: open now by the posted hours. Red ring: closed now. Lime ring: no hours known, or they cannot say.
+      { id: 'dots', type: 'circle', source: 'dots', minzoom: 13.5,
+        paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 13.5, 3.5, 15, 5, 18, 7],
+          'circle-color': ['match', ['get', 'st'], 1, '#2BD576', LAND],
+          'circle-stroke-color': ['match', ['get', 'st'], 1, '#2BD576', 2, '#FF4D4D', '#C7FF2E'], 'circle-stroke-width': 2 } }
     ]
   };
 }
@@ -776,6 +802,9 @@ function makeStop(o, src) {
     s.vat = s.vn ? Number(o.vat) || 0 : 0;                 // when the last one was
     s.vby = String(o.vby || '').trim().slice(0, 20);       // and the runner who made it
     s.source = o.source === 'osm' || o.source === 'starter' ? o.source : 'runner';      // where it came from; OpenStreetMap data has to stay tellable from ours
+    // which record of the city's list it was taken over from, if any ("city" is how a save waiting to be sent carries it)
+    const ck = typeof o.cityKey === 'string' ? o.cityKey : o.source === 'city' && typeof o.city === 'string' ? o.city : '';
+    s.cityKey = /^[a-z0-9]{1,24}$/.test(ck) ? ck : '';
   }
   s.west = westOfHudson(s);
   return s;
@@ -875,7 +904,8 @@ function stops() {
 const mineToday = (id) => state.myv[id] === dayKey(Date.now());
 function getStop(id) {
   if (!id) return null;
-  if (id.indexOf('osm:') === 0) return state.osm.get(id) || null;
+  if (id.indexOf('osm:') === 0) return city.hidden.has(id) ? null : state.osm.get(id) || null;      // a map toilet that is someone else's marker is not a stop
+  if (id.indexOf('city:') === 0) return city.dots.get(id) || null;
   return stops().find((s) => s.id === id) || null;
 }
 function persist() {
@@ -891,17 +921,17 @@ function nearest() {
   if (state.loc.status !== 'on') return null;
   const me = state.loc, side = westOfHudson(me);
   let best = null, far = null;
-  let shut = Infinity;
+  let shut = Infinity, shutBy = '';
   const look = function (s) {
     const d = miles(me, s);
-    if (closedNow(s)) { if (d < shut) shut = d; return; }      // reported closed in the last week: not an answer
+    if (closedNow(s)) { if (d < shut) { shut = d; shutBy = openState(s).by; } return; }      // closed by its posted hours, or reported closed: not an answer
     if (side !== null && s.west !== null && s.west !== side) { if (!far || d < far.d) far = { stop: s, d: d, across: true }; }
     else if (!best || d < best.d) best = { stop: s, d: d, across: false };
   };
   stops().forEach(look);
-  state.osm.forEach(look);
+  dots().forEach(look);
   const n = best || far;
-  if (n) n.pastClosed = shut < n.d;       // a nearer one was passed over because it is reported closed
+  if (n) { n.pastClosed = shut < n.d; n.pastBy = shutBy; }       // a nearer one was passed over because it is reported closed
   return n;
 }
 
@@ -914,10 +944,10 @@ function nearest() {
    lets Runz work with no signal mid-run. */
 const PAGE = 1000;                      // Supabase hands back at most 1,000 rows per request by default
 const plain = (s) => ({ id: s.id, name: s.name, notes: s.notes, lat: s.lat, lng: s.lng, kind: s.kind, access: s.access,
-  createdAt: s.createdAt, updatedAt: s.updatedAt, by: s.by, editedBy: s.editedBy, starter: s.starter, vn: s.vn, vat: s.vat, vby: s.vby, source: s.source });
+  createdAt: s.createdAt, updatedAt: s.updatedAt, by: s.by, editedBy: s.editedBy, starter: s.starter, vn: s.vn, vat: s.vat, vby: s.vby, source: s.source, cityKey: s.cityKey });
 const fromRow = (r) => makeStop({ id: r.id, name: r.name, notes: r.notes, lat: r.lat, lng: r.lng, kind: r.kind, access: r.access,
   createdAt: Date.parse(r.created_at) || 0, updatedAt: Date.parse(r.updated_at) || 0, by: r.added_by, editedBy: r.edited_by, starter: r.starter,
-  vn: r.verify_count, vat: Date.parse(r.verified_at) || 0, vby: r.verified_by, source: r.source }, 'shared');
+  vn: r.verify_count, vat: Date.parse(r.verified_at) || 0, vby: r.verified_by, source: r.source, cityKey: r.city_key }, 'shared');
 function newId(n) {
   const abc = 'abcdefghijklmnopqrstuvwxyz0123456789', buf = new Uint8Array(n);
   if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(buf); else for (let i = 0; i < n; i++) buf[i] = Math.random() * 256;
@@ -950,7 +980,7 @@ function applyOp(op) {
   }
   const cur = state.shared.get(op.stop.id);
   const s = makeStop(Object.assign({}, op.stop, cur
-    ? { createdAt: cur.createdAt, by: cur.by, editedBy: op.who, updatedAt: op.at, starter: false, pending: true, vn: cur.vn, vat: cur.vat, vby: cur.vby, source: cur.source }
+    ? { createdAt: cur.createdAt, by: cur.by, editedBy: op.who, updatedAt: op.at, starter: false, pending: true, vn: cur.vn, vat: cur.vat, vby: cur.vby, source: cur.source, cityKey: cur.cityKey }
     : { by: op.who, editedBy: '', updatedAt: op.stop.createdAt, starter: false, pending: true }), 'shared');
   if (s) state.shared.set(s.id, s);
 }
@@ -987,9 +1017,10 @@ function api(path, body, keep) {
 
 const signature = () => (state.synced ? 'y' : 'n') + stops().map((s) => s.id + (s.updatedAt || '') + (s.pending ? 'p' : '') + (s.starter ? 's' : '') + (s.vn ? 'v' + s.vn + '.' + s.vat : '') + factsSig(s)).join('|');
 function redraw() {
+  dedupe();
   if (state.sel && !getStop(state.sel)) { state.sel = null; state.armed = null; }
   if (listOnly) return noMap();
-  syncPins(); refreshRun(); renderDock();
+  syncPins(); drawDots(); refreshRun(); renderDock();
   if (state.sheet === 'list') renderSheet();
 }
 
@@ -999,7 +1030,7 @@ function pull() {
   if (!SHARED_ON) return Promise.resolve(false);
   if (pulling) return pulling;
   const rows = [];
-  const page = (after) => api('stops?select=id,name,notes,lat,lng,kind,access,starter,added_by,edited_by,created_at,updated_at,verify_count,verified_at,verified_by,source&order=id&limit=' + PAGE +
+  const page = (after) => api('stops?select=id,name,notes,lat,lng,kind,access,starter,added_by,edited_by,created_at,updated_at,verify_count,verified_at,verified_by,source,city_key&order=id&limit=' + PAGE +
     (after ? '&id=gt.' + after : '')).then(function (part) {
     if (!Array.isArray(part)) throw new Error('bad list');
     part.forEach((r) => rows.push(r));
@@ -1038,7 +1069,8 @@ function flush() {
   if (op.t === 'save') {
     const s = op.stop;
     body.p_stop = { id: s.id, name: s.name, notes: s.notes, lat: s.lat, lng: s.lng, kind: s.kind, access: s.access, created_ms: s.createdAt };
-    if (s.source === 'osm') body.p_stop.source = 'osm';        // taken over from an OpenStreetMap toilet with "Add to Runz"
+    if (s.source === 'osm' || s.source === 'city') body.p_stop.source = s.source;        // taken over from a dot on the map with "Add to Runz"
+    if (s.source === 'city' && s.city) body.p_stop.city = String(s.city).slice(0, 24);      // which record of the city's list it was
   } else body.p_id = op.id;
   if (op.t === 'verify') { body.p_dist = op.dist; body.p_at_ms = op.at; }      // the distance the phone measured and when; never where it was
   if (op.t === 'report') {
@@ -1283,7 +1315,7 @@ function statusOf(s) {
   });
   return cur && Date.now() - cur.at < STATUS_MS ? cur : null;
 }
-const closedNow = (s) => { const x = statusOf(s); return !!x && x.st === 'closed'; };
+const closedNow = (s) => { const x = openState(s); return !!x && x.st === 'closed'; };
 const statusText = (x) => (x.st === 'open' ? 'Open, confirmed ' : 'Reported closed ') + lastText(x.at) + (x.by ? ' by ' + esc(x.by) : '');
 const factsSig = (s) => { const f = state.facts.get(s.id), x = statusOf(s); return (x ? x.st + x.at : '') + (f ? 'r' + f.rs + '.' + f.rn + '.' + f.cn + '.' + f.bn + '.' + (f.fo || '') + '.' + (f.kg || '') + '.' + (f.qn || '') + '.' + (f.mn || '') : ''); };
 
@@ -1374,7 +1406,7 @@ function adoptNow(id) {
   needPass(function () {
     if (!nearNow(s)) { select(s.id); return actions.adopt(); }      // not at it after all: the form, as before
     const nid = 'u' + newId(12), m = Math.round(metresTo(s));
-    queue({ t: 'save', say: 'Added and verified', stop: { id: nid, name: autoName(s), notes: '', lat: s.lat, lng: s.lng, kind: 'public', access: 'free', createdAt: Date.now(), source: 'osm' } });
+    queue({ t: 'save', say: 'Added and verified', stop: { id: nid, name: autoName(s), notes: '', lat: s.lat, lng: s.lng, kind: s.city ? s.kind : 'public', access: 'free', createdAt: Date.now(), source: s.city ? 'city' : 'osm', city: s.city ? s.city.key : undefined } });
     state.myv[nid] = dayKey(Date.now());
     queue({ t: 'verify', id: nid, dist: m });
     select(nid);
@@ -1623,11 +1655,12 @@ let courtBusy = false;
 function loadCourt(club) {
   if (!SHARED_ON || !state.pass || courtBusy) return;
   courtBusy = true; state.courtMsg = '';
+  const gen = writeGen;
   api('rpc/runz_court', { p_code: state.pass.code, p_nick: state.pass.nick, p_device: state.device, p_club: club || null }).then(function (r) {
     courtBusy = false;
     if (r && r.ok) {
       state.court = { at: Date.now(), clubs: Array.isArray(r.clubs) ? r.clubs : [], club: r.club && Array.isArray(r.club.runners) ? r.club : null, values: r.values || {}, kingdoms: Array.isArray(r.kingdoms) ? r.kingdoms : [] };
-      keepMine(r.me);
+      if (gen === writeGen) keepMine(r.me);          // not if a verification's own answer came in meanwhile: that one is newer
       if (club && state.sheet === 'court') {          // a club was tapped: bring its runners into view
         renderSheet();
         const el = $('court-in');
@@ -1722,9 +1755,11 @@ let helloBusy = false;
 function hello() {
   if (!SHARED_ON || !state.pass || helloBusy) return;
   helloBusy = true; helloAt = Date.now();
+  const gen = writeGen;
   api('rpc/runz_hello', { p_code: state.pass.code, p_nick: state.pass.nick, p_device: state.device, p_seen: state.seen || null }).then(function (r) {
     helloBusy = false;
     if (!(r && r.ok)) return;                      // a changed passcode is dealt with when the runner next does something
+    if (gen !== writeGen) return hello();          // something this runner did reached the server while this answer was on its way: it may be older than what the phone now holds, so ask again
     keepMine(r.me);
     state.notes = (Array.isArray(r.notices) ? r.notices : []).filter((n) => n && n.kind === 'dethroned' && n.id > state.seen && typeof n.stop === 'string' && typeof n.stop_id === 'string').slice(-10);
     renderDock();
@@ -1797,6 +1832,336 @@ function myThronesHTML(m) {
 }
 
 /* ================================================================
+   4g. Posted hours from the city, and one marker per bathroom (2.3)
+   ================================================================
+   New York City publishes its public bathrooms with their hours (NYC Open Data, "Public Restrooms"). A checked copy
+   sits beside this file as city.json: only bathrooms listed as working that have real opening and closing times.
+   They show as dots, like the map's own toilets, coloured by the posted hours: green open, red closed, plain when
+   the hours cannot say (a seasonal bathroom, or a park after its posted 4 pm).
+
+   One bathroom gets one marker. The same bathroom can be a Runz pin, a toilet in the map tiles and a line in the
+   city's list all at once, so every time any of the three changes dedupe() decides who speaks for each spot:
+     1. a Runz pin always shows;
+     2. a city bathroom shows as a dot unless a Runz pin (not a cafe, gym or shop: those have their own) stands
+        within 40 m, or is its nearest pin within 100 m while it is that pin's nearest city bathroom. Its hours
+        then go on the pin;
+     3. a map toilet shows as a dot unless a Runz pin or a city bathroom is within 40 m, or it is the nearest map
+        toilet to a city bathroom within 120 m and that bathroom is its nearest too, or it is the tiles' second
+        copy of a toilet already drawn (within 15 m).
+   City records that are out of service, or have no set hours, never add a dot: they only put a note on a pin or
+   a map toilet that sits right on them. */
+const CITY_KEY = 'runz:v1:city';
+const TIGHT_M = 40, PIN_M = 100, OSM_M = 120, TWIN_M = 15, CELL = 0.0015;      // a grid cell is at least 126 m each way here, so 3 by 3 cells reach 120 m
+const BIZ = { cafe: 1, gym: 1, retail: 1, other: 1 };             // a business's own bathroom is never "the same one" as a public bathroom nearby
+const REPORT_WINS_MS = 3 * 3600000;                               // a runner's word on the spot beats the posted hours for three hours
+const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const city = { v: '', ready: false, spots: [], info: [], links: {}, grid: new Map(), byKey: new Map(),
+  pinSpot: new Map(), pinInfo: new Map(), osmInfo: new Map(), hidden: new Set(), dots: new Map() };
+let dotSig = null, hoursSig = '';
+
+const metres = (a, b) => miles(a, b) * 1609.344;
+function gridOf(list) {
+  const g = new Map();
+  list.forEach(function (it) { const k = Math.floor(it.lat / CELL) + ':' + Math.floor(it.lng / CELL), l = g.get(k); if (l) l.push(it); else g.set(k, [it]); });
+  return g;
+}
+function nearestIn(g, p, max) {             // the closest thing in the grid to p, no farther than max metres
+  const a = Math.floor(p.lat / CELL), b = Math.floor(p.lng / CELL);
+  let best = null, bd = max;
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+    const l = g.get((a + i) + ':' + (b + j));
+    if (l) l.forEach(function (o) { const d = metres(p, o); if (d <= bd) { bd = d; best = o; } });
+  }
+  return best ? { o: best, d: bd } : null;
+}
+
+/* ---- the schedule: "12345@0800-1600;67@1000-D#3-10" = days (Mon is 1) @ open - close (D is dusk) # months ---- */
+function readSched(str) {
+  return String(str || '').split(';').map(function (part) {
+    const m = /^([1-7]+)@(\d{4})-(D(\d{4})?|\d{4})(?:#(\d{1,2})-(\d{1,2}))?$/.exec(part);
+    if (!m) return null;
+    const hm = (s) => Number(s.slice(0, 2)) * 60 + Number(s.slice(2));
+    return { d: m[1], o: hm(m[2]), c: m[3].charAt(0) === 'D' ? -1 : hm(m[3]), cap: m[4] ? hm(m[4]) : 0, m: m[5] ? [Number(m[5]), Number(m[6])] : null };
+  }).filter(Boolean);
+}
+const inMonths = (m, mon) => !m || (m[0] <= m[1] ? mon >= m[0] && mon <= m[1] : mon >= m[0] || mon <= m[1]);
+// The hours are New York's, wherever the phone thinks it is.
+let nyFmt = null, nyMemo = null;
+function nyParts(t) {
+  const minute = Math.floor(t / 60000);
+  if (nyMemo && nyMemo.minute === minute) return nyMemo;       // asked for every dot on every GPS fix: the answer only changes each minute
+  return (nyMemo = Object.assign(nyRead(t), { minute: minute }));
+}
+function nyRead(t) {
+  const p = {};
+  try {
+    if (!nyFmt) nyFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hour12: false });
+    nyFmt.formatToParts(new Date(t)).forEach(function (x) { p[x.type] = x.value; });
+  } catch (e) {}
+  const dow = WEEK.indexOf(p.weekday) + 1;
+  if (!dow) { const d = new Date(t); return { dow: d.getDay() || 7, min: d.getHours() * 60 + d.getMinutes(), mon: d.getMonth() + 1, day: d.getDate(), y: d.getFullYear(), off: -d.getTimezoneOffset() }; }
+  const h = Number(p.hour) % 24, mi = Number(p.minute), y = Number(p.year), mon = Number(p.month), day = Number(p.day);
+  return { dow: dow, min: h * 60 + mi, mon: mon, day: day, y: y, off: Math.round((Date.UTC(y, mon - 1, day, h, mi) - Math.floor(t / 60000) * 60000) / 60000) };
+}
+// Sunset in New York for that date, in minutes after midnight. Good to a few minutes, which is all "dusk" means.
+function duskMin(p) {
+  const n = Math.floor((Date.UTC(p.y, p.mon - 1, p.day) - Date.UTC(p.y, 0, 0)) / 86400000), rad = Math.PI / 180;
+  const decl = -23.44 * Math.cos(2 * Math.PI * (n + 10) / 365) * rad, lat = 40.75 * rad;
+  const ha = Math.acos(Math.max(-1, Math.min(1, (Math.sin(-0.833 * rad) - Math.sin(lat) * Math.sin(decl)) / (Math.cos(lat) * Math.cos(decl)))));
+  const b = 2 * Math.PI * (n - 81) / 364, eot = 9.87 * Math.sin(2 * b) - 7.53 * Math.cos(b) - 1.5 * Math.sin(b);
+  return Math.round(720 + 4 * 73.98 - eot + ha / rad * 4 + p.off);
+}
+function clock(min) {
+  const m = ((min % 1440) + 1440) % 1440, h = Math.floor(m / 60), mm = m % 60;
+  if (m === 0) return 'midnight';
+  if (m === 720) return 'noon';
+  return (h % 12 || 12) + (mm ? ':' + (mm < 10 ? '0' : '') + mm : '') + (h < 12 ? ' am' : ' pm');
+}
+// One city record at one moment: { st: 'open', until } | { st: 'maybe', why } | { st: 'closed', next }
+function memberNow(mem, now) {
+  const dusk = now.dusk || (now.dusk = duskMin(now)), later = mem.fl.indexOf('L') >= 0;
+  const unsure = mem.fl.indexOf('s') >= 0 || (mem.fl.indexOf('S') >= 0 && (now.mon === 12 || now.mon <= 3));     // seasonal, and the city gives no dates
+  const closeOf = (r) => r.c < 0 ? (r.cap ? Math.min(dusk, r.cap) : dusk) : r.c;
+  const yest = now.dow === 1 ? 7 : now.dow - 1;
+  let until = -1, atDusk = false, allDay = false;
+  mem.rules.forEach(function (r) {
+    if (!inMonths(r.m, now.mon)) return;
+    const c = closeOf(r);
+    if (r.d.indexOf(String(now.dow)) >= 0 && now.min >= r.o && now.min < c && c > until) { until = c; atDusk = r.c < 0 && c === dusk; allDay = r.o === 0 && r.c === 1440 && r.d.length === 7; }
+    if (r.d.indexOf(String(yest)) >= 0 && c > 1440 && now.min < c - 1440 && c - 1440 > until) { until = c - 1440; atDusk = false; allDay = false; }     // still open from last night
+  });
+  if (until >= 0) return unsure ? { st: 'maybe', why: 'season' } : { st: 'open', until: until, dusk: atDusk, later: later, allDay: allDay };
+  if (later && !unsure && now.min >= 960 && now.min < dusk) return { st: 'maybe', why: 'later' };       // "8am-4pm, open later seasonally": after 4 pm nobody knows until dark
+  let next = null;
+  for (let k = 0; k < 8 && !next; k++) {
+    const dow = (now.dow - 1 + k) % 7 + 1;
+    let o = -1;
+    mem.rules.forEach(function (r) { if (inMonths(r.m, now.mon) && r.d.indexOf(String(dow)) >= 0 && (k > 0 || r.o > now.min) && (o < 0 || r.o < o)) o = r.o; });
+    if (o >= 0) next = { k: k, o: o, dow: dow };
+  }
+  return { st: 'closed', next: next };
+}
+// A spot can hold more than one bathroom (two levels of one building). The dot says the best news among them.
+function spotNow(sp, now) {
+  const rank = { open: 3, maybe: 2, closed: 1 };
+  let best = null;
+  sp.mem.forEach(function (mem) {
+    const x = memberNow(mem, now);
+    if (!best || rank[x.st] > rank[best.st] || (x.st === 'open' && best.st === 'open' && x.until > best.until) ||
+      (x.st === 'closed' && best.st === 'closed' && x.next && (!best.next || x.next.k * 1440 + x.next.o < best.next.k * 1440 + best.next.o))) best = x;
+  });
+  return best;
+}
+const whenText = (n) => (n.k === 0 ? 'at ' : n.k === 1 ? 'tomorrow at ' : WEEK[n.dow - 1] + ' at ') + clock(n.o);
+function nowPhrase(x, short) {
+  if (x.st === 'open') return x.allDay ? 'open 24 hours' : 'open until ' + (x.dusk ? 'dusk' : clock(x.until)) + (x.later && !short ? ', maybe later' : '');
+  if (x.st === 'maybe') return short ? 'may be open' : x.why === 'season' ? 'may be open: seasonal, no dates posted' : 'may be open: posted hours ended at 4 pm';
+  return 'closed now' + (x.next ? ', opens ' + whenText(x.next) : '');
+}
+function weekText(mem, now) {
+  const day = [];
+  for (let d = 1; d <= 7; d++) {
+    const iv = [];
+    mem.rules.forEach(function (r) {
+      if (inMonths(r.m, now.mon) && r.d.indexOf(String(d)) >= 0) iv.push([r.o, r.o === 0 && r.c === 1440 ? '24 hours' : clock(r.o) + ' to ' + (r.c < 0 ? 'dusk' + (r.cap ? ' or ' + clock(r.cap) : '') : clock(r.c))]);
+    });
+    iv.sort((a, b) => a[0] - b[0]);
+    day.push(iv.length ? iv.map((x) => x[1]).join(', ') : 'closed');
+  }
+  const out = [];
+  for (let i = 0; i < 7; i++) {
+    let j = i;
+    while (j < 6 && day[j + 1] === day[i]) j++;
+    out.push((i === 0 && j === 6 ? 'Every day' : j > i ? WEEK[i] + ' to ' + WEEK[j] : WEEK[i]) + ' ' + day[i]);
+    i = j;
+  }
+  return out.join(' · ');
+}
+
+/* ---- the city's list ---- */
+function cityLoad(o) {
+  if (!o || !Array.isArray(o.rows)) return false;
+  const spots = [];
+  o.rows.forEach(function (r) {
+    if (!Array.isArray(r) || typeof r[0] !== 'string' || !Array.isArray(r[3])) return;
+    const mem = r[3].map((m) => ({ name: String(m[0] || '').slice(0, 70), rules: readSched(m[1]), fl: String(m[2] || ''), note: String(m[3] || '').slice(0, 160), type: String(m[4] || 'p') }))
+      .filter((m) => m.name && m.rules.length);
+    if (!mem.length) return;
+    const stop = makeStop({ id: 'city:' + r[0], lat: r[1], lng: r[2], name: mem[0].name, kind: mem[0].type === 'p' ? 'park' : 'public' }, 'osm');
+    if (!stop) return;
+    const sp = { key: r[0], id: stop.id, lat: stop.lat, lng: stop.lng, mem: mem, stop: stop, pin: null };
+    stop.city = sp;                       // a dot from the city's list behaves like a map toilet, and knows its record
+    spots.push(sp);
+  });
+  city.spots = spots; city.grid = gridOf(spots);
+  city.byKey = new Map(spots.map((sp) => [sp.key, sp]));
+  city.info = (Array.isArray(o.info) ? o.info : []).map((i) => ({ lat: Number(i[0]), lng: Number(i[1]), code: String(i[2]), name: String(i[3] || ''), text: String(i[4] || '') }))
+    .filter((i) => isFinite(i.lat) && isFinite(i.lng));
+  city.links = o.links && typeof o.links === 'object' ? o.links : {};
+  city.v = String(o.v || '').slice(0, 20); city.ready = true; dotSig = null;
+  return true;
+}
+function cityBoot() {
+  let had = '';                           // the copy this phone kept from last time: the dots are there at once, with or without signal
+  try { had = localStorage.getItem(CITY_KEY) || ''; if (!(had && cityLoad(JSON.parse(had)))) had = ''; } catch (e) { had = ''; }
+  if (had) { dedupe(); drawDots(); }
+  if (typeof fetch !== 'function' || !/^https?:$/.test(location.protocol)) return;
+  fetch('city.json?v=' + VERSION, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (txt) {
+    let o = null;
+    try { o = JSON.parse(txt); } catch (e) { return; }
+    if (!o || !Array.isArray(o.rows)) return;
+    const now = JSON.stringify(o);
+    if (city.ready && now === had) return;        // this phone already has exactly that list
+    if (!cityLoad(o)) return;
+    try { localStorage.setItem(CITY_KEY, now); } catch (e) {}
+    had = now;
+    redraw();
+  }).catch(function () {});
+}
+
+/* ---- one marker per bathroom ---- */
+function dedupe() {
+  const all = stops(), pinGrid = gridOf(all.filter((s) => !BIZ[s.kind]));
+  const tookGrid = gridOf(all.filter((s) => s.source === 'osm'));       // pins taken over from a map toilet, whatever kind they were given
+  const live = new Set(all.map((s) => s.id));
+  const pinSpot = new Map(), pinInfo = new Map(), osmInfo = new Map(), hidden = new Set(), dotMap = new Map();
+  city.info.forEach(function (i) { const n = nearestIn(pinGrid, i, TIGHT_M); i.pin = n ? n.o.id : null; if (n && !pinInfo.has(n.o.id)) pinInfo.set(n.o.id, i); });
+  // City record -> the Runz pin that IS that bathroom, known by name and not by distance: the pins the data file names
+  // (the ones already on the map when the list was made), then every pin taken over from a dot of the list, which
+  // carries the record's key. Such a pin keeps its record wherever it is moved to, and whatever kind it is given.
+  const named = {}, keyed = new Set();
+  Object.keys(city.links).forEach(function (id) { const k = city.links[id]; if (live.has(id) && city.byKey.has(k) && !named[k]) { named[k] = id; keyed.add(id); } });
+  all.forEach(function (s) { if (s.cityKey && city.byKey.has(s.cityKey) && !named[s.cityKey]) { named[s.cityKey] = s.id; keyed.add(s.id); } });
+  const give = function (sp, id, d) { sp.pin = id; const had = pinSpot.get(id); if (!had || d < had.d) pinSpot.set(id, { sp: sp, d: d }); };
+  city.spots.forEach(function (sp) {
+    sp.pin = null;
+    if (named[sp.key]) return give(sp, named[sp.key], 0);
+    const n = nearestIn(pinGrid, sp, PIN_M);
+    if (!n) return;
+    if (n.d <= TIGHT_M) return give(sp, n.o.id, n.d);
+    if (keyed.has(n.o.id) || pinInfo.has(n.o.id)) return;          // that pin already answers to another record
+    const back = nearestIn(city.grid, n.o, PIN_M);
+    if (back && back.o === sp) give(sp, n.o.id, n.d);
+  });
+  // The tiles can carry one toilet twice, a few metres apart (once per zoom level they were cut for): the first one read stays.
+  const osmGrid = new Map();
+  state.osm.forEach(function (t) {
+    if (nearestIn(pinGrid, t, TIGHT_M) || nearestIn(tookGrid, t, TWIN_M) || nearestIn(city.grid, t, TIGHT_M) || nearestIn(osmGrid, t, TWIN_M)) return hidden.add(t.id);
+    const k = Math.floor(t.lat / CELL) + ':' + Math.floor(t.lng / CELL), l = osmGrid.get(k);
+    if (l) l.push(t); else osmGrid.set(k, [t]);
+  });
+  city.spots.forEach(function (sp) {
+    const n = nearestIn(osmGrid, sp, OSM_M);
+    if (!n || n.d <= TIGHT_M || hidden.has(n.o.id)) return;
+    const back = nearestIn(city.grid, n.o, OSM_M);
+    if (back && back.o === sp) hidden.add(n.o.id);
+  });
+  city.info.forEach(function (i) {
+    if (i.pin) return;
+    const n = nearestIn(osmGrid, i, TIGHT_M);
+    if (n && !hidden.has(n.o.id) && !osmInfo.has(n.o.id)) osmInfo.set(n.o.id, i);
+  });
+  city.spots.forEach(function (sp) { if (!sp.pin) dotMap.set(sp.id, sp.stop); });
+  city.pinSpot = new Map(); pinSpot.forEach(function (v, k) { city.pinSpot.set(k, v.sp); });
+  city.pinInfo = pinInfo; city.osmInfo = osmInfo; city.hidden = hidden; city.dots = dotMap;
+}
+// Every bathroom the map shows as a dot, each once: the map's own toilets and the city's.
+function dots() {
+  const out = [];
+  state.osm.forEach(function (t) { if (!city.hidden.has(t.id)) out.push(t); });
+  city.dots.forEach(function (s) { out.push(s); });
+  return out;
+}
+function drawDots() {
+  if (!map || !map.getSource) return;
+  let src = null;
+  try { src = map.getSource('dots'); } catch (e) {}
+  if (!src) return;
+  const now = nyParts(Date.now());
+  const feats = dots().map(function (s) {
+    const x = openState(s, now);
+    return { type: 'Feature', geometry: { type: 'Point', coordinates: [s.lng, s.lat] }, properties: { id: s.id, st: !x ? 0 : x.st === 'open' ? 1 : x.st === 'closed' ? 2 : 0 } };
+  });
+  const sig = feats.map((f) => f.properties.id + f.properties.st).join('|');
+  if (sig === dotSig) return;
+  dotSig = sig;
+  src.setData({ type: 'FeatureCollection', features: feats });
+}
+
+/* ---- open or closed right now ---- */
+// What the city says about this bathroom: { sp } a working record with hours, { info } a note, or nothing.
+function postedFor(s) {
+  if (!s || !city.ready) return null;
+  if (s.city) return { sp: s.city };
+  if (s.src === 'osm') { const i = city.osmInfo.get(s.id); return i ? { info: i } : null; }
+  const sp = city.pinSpot.get(s.id);
+  if (sp) return { sp: sp };
+  const i = city.pinInfo.get(s.id);
+  return i ? { info: i } : null;
+}
+function postedNow(s, now) {
+  const p = postedFor(s);
+  if (!p) return null;
+  if (p.sp) return spotNow(p.sp, now || nyParts(Date.now()));
+  return p.info.code === 'U' ? null : { st: 'closed', why: 'listing', code: p.info.code };
+}
+// The answer the map and the closest strip use. A runner's report made in the last three hours wins; a "closed"
+// report holds for the rest of that day; otherwise the posted hours decide; with no hours, a report counts for a week.
+function openState(s, now) {
+  const rep = statusOf(s), post = postedNow(s, now), t = Date.now();
+  if (rep && t - rep.at < REPORT_WINS_MS) return { st: rep.st, by: 'report', rep: rep, post: post };
+  if (post && post.why !== 'listing') {
+    if (rep && rep.st === 'closed' && post.st !== 'closed' && dayKey(rep.at) === dayKey(t)) return { st: 'closed', by: 'report', rep: rep, post: post };
+    return { st: post.st, by: 'hours', rep: rep, post: post };
+  }
+  if (rep) return { st: rep.st, by: 'report', rep: rep, post: post };
+  return post ? { st: 'closed', by: 'listing', post: post } : null;
+}
+const ringState = (s) => { const x = openState(s); return x && x.st !== 'maybe' ? x : null; };
+// Once a minute: a bathroom may have opened or closed since the map was last drawn.
+function hoursTick() {
+  if (!city.ready || document.hidden) return;
+  drawDots();
+  const sig = stops().map(function (s) { const x = openState(s); return x ? x.st.charAt(0) : '-'; }).join('');
+  if (sig === hoursSig) return;
+  hoursSig = sig;
+  if (!listOnly) syncPins();
+  if (state.mode === 'browse' && !state.ask && !state.sheet) renderDock();
+}
+
+/* ---- on the card ---- */
+const FLAG_TEXT = { A: 'Accessible', P: 'Partly accessible', N: 'Not accessible', K: 'Ask for the key', L: 'May stay open later in season', S: 'Seasonal', s: 'Seasonal' };
+function hoursHTML(s) {
+  const p = postedFor(s);
+  if (!p) return '';
+  if (p.info) {
+    const t = p.info.code === 'N' ? 'The city lists this bathroom as not in service' : p.info.code === 'C' ? 'The city lists this bathroom as closed for construction'
+      : 'The city posts no set hours here' + (p.info.text ? ': ' + esc(p.info.text) : '');
+    return '<p class="hline ' + (p.info.code === 'U' ? 'none' : 'closed') + '" id="hline"><i></i><span>' + t + '</span></p>';
+  }
+  const now = nyParts(Date.now()), x = spotNow(p.sp, now), open = state.hrs === s.id;
+  const head = nowPhrase(x, false);
+  let body = '';
+  if (open) {
+    body = '<div class="hrs" id="hrs">' + p.sp.mem.map(function (m) {
+      const bits = m.fl.split('').map((c) => FLAG_TEXT[c]).filter(Boolean);
+      return (p.sp.mem.length > 1 || m.name !== s.name ? '<p><b>' + esc(m.name) + '</b></p>' : '') + '<p>' + esc(weekText(m, now)) + '</p>' +
+        (bits.length ? '<p class="hx">' + bits.join(' · ') + '</p>' : '') + (m.note ? '<p class="hx">' + esc(m.note) + '</p>' : '');
+    }).join('') + '<p class="hf">Posted hours from NYC Open Data' + (city.v ? ', ' + esc(city.v) : '') + '. They are not live: a runner’s report at the bathroom counts for more.</p></div>';
+  }
+  return '<button class="hline ' + x.st + '" id="hline" data-act="hrs" aria-expanded="' + open + '"><i></i><span>' + head.charAt(0).toUpperCase() + head.slice(1) + '</span>' + icon('chev', 16) + '</button>' + body;
+}
+// For a look from outside (tests, and checking a phone): how many markers each source ended up with.
+window.runzDots = function () {
+  return { list: city.v, spots: city.spots.length, cityDots: city.dots.size, onPins: city.pinSpot.size, mapToilets: state.osm.size, mapToiletsHidden: city.hidden.size, notes: city.pinInfo.size + city.osmInfo.size };
+};
+// What a schedule says at a given moment, and how a week of it reads (the hours logic, callable on its own).
+window.runzDots.at = function (sched, flags, t) { const now = nyParts(t), x = memberNow({ rules: readSched(sched), fl: flags || '' }, now); return Object.assign({ say: nowPhrase(x, false), dusk0: duskMin(now), off: now.off }, x); };
+window.runzDots.list = function () { const now = nyParts(Date.now()); return dots().map(function (s) { const x = openState(s, now); return { id: s.id, name: s.name, lat: s.lat, lng: s.lng, st: x ? x.st : '' }; }); };
+window.runzDots.why = function () { const o = { hidden: Array.from(city.hidden), mapNotes: Array.from(city.osmInfo.keys()), pinNotes: Array.from(city.pinInfo.keys()), pinHours: {} }; city.pinSpot.forEach(function (sp, id) { o.pinHours[id] = sp.key; }); return o; };
+window.runzDots.week = function (sched, t) { return weekText({ rules: readSched(sched), fl: '' }, nyParts(t)); };
+
+/* ================================================================
    5. Map, pins, location
    ================================================================ */
 let map = null, me = null, ring = null, ctx = [], listOnly = false;
@@ -1847,7 +2212,7 @@ function startMap() {
   });
   map.on('dragstart', function () { if (state.follow) { state.follow = false; renderDock(); } });
   map.on('zoom', function () { zoomClass(); sizeAccuracy(); });
-  map.on('idle', readToilets);
+  map.on('idle', function () { readToilets(); drawDots(); });
   let viewTimer = 0;
   map.on('moveend', function () {
     clearTimeout(viewTimer);
@@ -1920,9 +2285,9 @@ function syncPins() {
     }
     p.marker.setLngLat([s.lng, s.lat]);
     const okNow = SHARED_ON && verified(s);
-    const st = statusOf(s);
+    const st = ringState(s);
     const crown = myThrone(s);
-    p.el.setAttribute('aria-label', s.name + (crown ? ', your throne' : '') + (okNow ? ', verified' : '') + (st ? ', reported ' + st.st : ''));
+    p.el.setAttribute('aria-label', s.name + (crown ? ', your throne' : '') + (okNow ? ', verified' : '') + (st ? (st.by === 'report' ? ', reported ' + st.st : ', ' + st.st + ' now') : ''));
     p.el.classList.toggle('is-throne', crown);
     if (!!p.crown !== crown) {                  // the crown on a throne this runner holds
       p.crown = crown;
@@ -1972,19 +2337,19 @@ function readToilets() {
   try { feats = map.querySourceFeatures('omt', { sourceLayer: 'poi', filter: ['==', ['get', 'class'], 'toilets'] }); } catch (e) { return; }
   const before = state.osm.size;
   feats.forEach(toiletStop);
-  if (state.osm.size !== before) liveUpdate();
+  if (state.osm.size !== before) { dedupe(); drawDots(); liveUpdate(); }
 }
 function toiletAt(point, lngLat) {
-  if (!map.getLayer('toilets')) return null;
+  if (!map.getLayer('dots')) return null;
   let feats = [];
-  try { feats = map.queryRenderedFeatures([[point.x - 20, point.y - 20], [point.x + 20, point.y + 20]], { layers: ['toilets'] }); } catch (e) { return null; }
+  try { feats = map.queryRenderedFeatures([[point.x - 20, point.y - 20], [point.x + 20, point.y + 20]], { layers: ['dots'] }); } catch (e) { return null; }
   let best = null, bestD = Infinity;
   feats.forEach(function (f) {
-    if (!f.geometry || f.geometry.type !== 'Point') return;
+    if (!f.geometry || f.geometry.type !== 'Point' || !f.properties || !getStop(f.properties.id)) return;
     const d = miles({ lat: lngLat.lat, lng: lngLat.lng }, { lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0] });
-    if (d < bestD) { bestD = d; best = f; }
+    if (d < bestD) { bestD = d; best = f.properties.id; }
   });
-  return best ? toiletStop(best) : null;
+  return best;
 }
 
 /* ---- Location ---- */
@@ -2064,10 +2429,14 @@ function stripHTML() {
     if (!n) return '';
     state.nearId = n.stop.id;
     const d = distParts(n.d);
+    const hx = openState(n.stop), hp = hx && hx.by === 'hours' ? nowPhrase(hx.post, true) : '';
+    const past = n.pastClosed ? (n.pastBy === 'report' ? 'A nearer one is reported closed' : 'A nearer one is closed right now') : '';
     const why = n.across ? 'Closest, but across the Hudson'
+      : n.stop.city ? (past ? past + '. This one: ' : 'Closest to you, ') + (hp || 'not in Runz yet')
       : n.stop.src === 'osm' ? (n.stop.name === 'Public toilet' ? (SHARED_ON ? 'Closest to you, not in Runz yet' : 'Closest to you, not verified yet') : 'Public toilet, closest to you')
       : (function (st) {
-        const lead = n.pastClosed ? 'A nearer one is reported closed' : n.stop.access === 'free' ? 'Closest to you' : 'Closest to you, ' + ACCESS[n.stop.access].toLowerCase();
+        const lead = past || (n.stop.access === 'free' ? 'Closest to you' : 'Closest to you, ' + ACCESS[n.stop.access].toLowerCase());
+        if (hp) return lead + (past ? '. This one: ' : ', ') + hp;
         return lead + (st && st.st === 'open' ? (n.pastClosed ? '. This one: open, ' : ', open, confirmed ') + lastText(st.at) : n.pastClosed ? '' : verified(n.stop) ? ', verified ' + lastText(n.stop.vat) : '');
       })(statusOf(n.stop));
     return '<button class="strip glass" data-act="nearest"><span class="dist" id="near-d">' + d.n + '<small>' + d.u + '</small></span>' +
@@ -2127,12 +2496,12 @@ function cardHTML(s) {
     : '<button class="btn" data-act="adopt">' + icon('plus', 18) + (SHARED_ON ? 'Add to Runz' : 'Save as mine') + '</button>';
   return '<article class="card glass' + (rep ? ' rep' : '') + '">' +
     '<div class="card-top"><span class="badge' + (solid(s) ? '' : ' hollow') + '">' + glyph(s.kind, 14) + '</span>' +
-    '<span>' + (osm ? 'From OpenStreetMap' : KINDS[s.kind].label) + '</span>' +
+    '<span>' + (osm ? (s.city ? 'From NYC Open Data' : 'From OpenStreetMap') : KINDS[s.kind].label) + '</span>' +
     (state.loc.status === 'on' ? '<span class="d" id="card-d">' + distText(miles(state.loc, s)) + '</span>' : '') +
     '<button class="x" data-act="close" aria-label="Close">' + icon('close', 16) + '</button></div>' +
     '<h2>' + esc(s.name) + '</h2>' +
     (sh ? '<p class="vline' + (verified(s) ? '' : ' off') + '">' + (verified(s) ? okMark(18) : '') + '<span>' + verifyText(s) + '</span></p>' + factsHTML(s) + thronesHTML(s) : '') +
-    (s.notes ? '<p class="notes">' + esc(s.notes) + '</p>' : '') +
+    hoursHTML(s) + (s.notes ? '<p class="notes">' + esc(s.notes) + '</p>' : '') +
     '<div class="tags">' + tags.join('') + '</div>' + (rep ? reportHTML(s) : '') +
     '<div class="actions' + (sh && state.armed === 'remove' ? ' tight' : '') + '">' + actions + '</div>' +
     (sh ? '<button class="rm" data-act="removal">Request removal</button>' : '') + '</article>';
@@ -2236,6 +2605,7 @@ function sheetHTML() {
     const hid = state.hidden.size, own = state.mine.length;
     if (SHARED_ON) return head(stops().length + ' stops') + '<div class="sheet-body">' + listRows(false) +
       '<p class="fine">' + okMark(15) + 'A runner stood within 0.1 mi and verified it in the last 6 months. To verify a bathroom, open it when you’re there and tap Verify.</p>' +
+      '<p class="fine">Dots on the map are bathrooms from New York City’s list and from OpenStreetMap that no runner has added yet. Green means open now by the posted hours, a red ring means closed. The hours come from NYC Open Data and are not live.</p>' +
       '<p class="fine" id="sync-line">' + syncLine() + '</p>' +
       (state.pass ? '<p class="fine" id="who">Adding stops as <b>' + esc(state.pass.nick) + '</b>' +
         (state.prof.title || state.prof.club ? ' (' + [TITLES[state.prof.title], state.prof.club].filter(Boolean).map(esc).join(', ') + ')' : '') +
@@ -2333,6 +2703,7 @@ function noMap() {
 function select(id, opt) {
   const s = getStop(id);
   if (state.exp && (!s || s.id !== state.exp)) state.exp = null;
+  if (state.hrs && (!s || s.id !== state.hrs)) state.hrs = null;
   if (state.ask && s) { if (state.trip) state.trip.asked = true; state.ask = null; }      // the runner went on to something else: do not ask again
   state.sel = s ? s.id : null; state.armed = null;
   if (s) state.follow = false;
@@ -2454,7 +2825,7 @@ const actions = {
   },
   adopt: function () {
     const s = getStop(state.sel);
-    if (s) needPass(function () { openForm({ name: s.name === 'Public toilet' ? '' : s.name, notes: '', kind: 'public', access: 'free', lat: s.lat, lng: s.lng, source: 'osm' }); });
+    if (s) needPass(function () { openForm({ name: s.name === 'Public toilet' ? '' : s.name, notes: '', kind: s.kind, access: 'free', lat: s.lat, lng: s.lng, source: s.city ? 'city' : 'osm', city: s.city ? s.city.key : undefined }); });
   },
   remove: function () {
     needPass(function () {
@@ -2495,6 +2866,7 @@ const actions = {
   rate: function (el) { report(el.closest('.rpanel').dataset.id, { rating: Number(el.dataset.n) }); },
   'rep-open': function () { const s = getStop(state.sel); if (!s) return; state.exp = state.exp === s.id ? null : s.id; state.armed = null; renderDock(); },
   'adopt-now': function () { adoptNow(state.sel); },
+  hrs: function () { const s = getStop(state.sel); state.hrs = s && state.hrs !== s.id ? s.id : null; renderDock(); },
   // a fresh address, so no cache can hand the old page back
   update: function () { location.replace(location.pathname + '?v=' + encodeURIComponent(newVer || VERSION) + location.hash); },
   // "Did you make it?"
@@ -2607,7 +2979,7 @@ const actions = {
       endDraft();
       queue({ t: 'save', say: old ? 'Stop updated for everyone' : here <= VERIFY_M ? 'Stop added and verified' : 'Stop shared with everyone',
         stop: { id: id, name: name.slice(0, 60), notes: String(d.notes || '').trim().slice(0, 240), lat: d.lat, lng: d.lng, kind: d.kind, access: d.access,
-          createdAt: old ? old.createdAt : Date.now(), source: !old && d.source === 'osm' ? 'osm' : undefined } });
+          createdAt: old ? old.createdAt : Date.now(), source: !old && (d.source === 'osm' || d.source === 'city') ? d.source : undefined, city: !old && d.source === 'city' ? d.city : undefined } });
       if (here <= VERIFY_M && state.pass) { state.myv[id] = dayKey(Date.now()); queue({ t: 'verify', id: id, dist: Math.round(here) }); }
       select(id);
       if (!old && !fresh && state.loc.status === 'on' && state.pass) waitForFix(id, true);      // the last fix is old: ask again, then verify if the runner is here
@@ -3681,6 +4053,8 @@ if (SHARED_ON) {
   setInterval(function () { if (!document.hidden) { pull(); flush(); checkVersion(); if (Date.now() - helloAt > 280000) hello(); } }, 300000);
   setTimeout(checkVersion, 20000);
 }
+cityBoot();
+setInterval(hoursTick, 60000);
 if (state.wantLoc) startLocation();
 else if (navigator.permissions && navigator.permissions.query) {
   navigator.permissions.query({ name: 'geolocation' }).then(function (p) { if (p.state === 'granted' && state.loc.status === 'idle') startLocation(); }).catch(function () {});
