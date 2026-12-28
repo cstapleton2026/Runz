@@ -69,16 +69,20 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 #map .maplibregl-ctrl-attrib-button{filter:invert(1);opacity:.8;background-color:transparent}
 
 /* ---------- Pins ---------- */
+/* 2.4, the simple map. Every bathroom is the same 22-point circle: open with a lime outline when no runner has verified
+   it, filled lime with the check inside when one has. (Closed right now: a red outline and a red line through it, in
+   the Reports section further down.) No type icon in the dot, no shadow, no badge: the dots the map draws itself for
+   bathrooms nobody has added (layers "dots" and "dots-x") are made to the same measures. The tap target stays 44 points. */
 .pin{width:44px;height:44px;display:grid;place-items:center;cursor:pointer;z-index:1}
-.pin-dot{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;
-  background:var(--night);color:var(--hivis);box-shadow:inset 0 0 0 2.5px var(--hivis),0 2px 10px rgba(0,0,0,.55);
+.pin-dot{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;
+  background:var(--night);color:var(--ink);box-shadow:inset 0 0 0 2.5px var(--hivis);
   transition:transform .18s cubic-bezier(.3,1.4,.6,1),box-shadow .18s}
-.pin.is-mine .pin-dot{background:var(--hivis);color:var(--ink);box-shadow:0 0 0 2px rgba(11,12,14,.9),0 2px 10px rgba(0,0,0,.55)}
-.pin-dot svg{transition:opacity .15s}
+.pin.is-mine .pin-dot{background:var(--hivis);box-shadow:none}
+.pin-dot svg{display:block;transition:opacity .15s}
 #map[data-z=mid] .pin-dot{transform:scale(.78)}
-#map[data-z=far] .pin-dot{transform:scale(.46)}
+#map[data-z=far] .pin-dot{transform:scale(.5)}
 #map[data-z=far] .pin-dot svg{opacity:0}
-#map[data-z=far] .pin:not(.is-mine) .pin-dot{box-shadow:inset 0 0 0 5px var(--hivis),0 2px 8px rgba(0,0,0,.55)}
+#map[data-z=far] .pin:not(.is-mine) .pin-dot{box-shadow:inset 0 0 0 4px var(--hivis)}
 .pin.is-sel{z-index:4}
 #map .pin.is-sel .pin-dot{transform:scale(1.3);box-shadow:inset 0 0 0 2.5px var(--hivis),0 0 0 3px #fff,0 0 24px rgba(199,255,46,.6)}
 #map .pin.is-mine.is-sel .pin-dot{box-shadow:0 0 0 3px #fff,0 0 24px rgba(199,255,46,.6)}
@@ -210,7 +214,7 @@ body:not(.placing) #aim,body:not(.placing):not(.building) #hint,#hint:empty{disp
 .pin.on-run{z-index:3}
 #map .pin.on-run:not(.is-sel) .pin-dot{box-shadow:inset 0 0 0 2.5px var(--hivis),0 0 0 3px rgba(255,255,255,.92),0 0 18px rgba(199,255,46,.55)}
 #map .pin.is-mine.on-run:not(.is-sel) .pin-dot{box-shadow:0 0 0 3px rgba(255,255,255,.92),0 0 18px rgba(199,255,46,.55)}
-.pin-mi{position:absolute;left:50%;top:100%;transform:translate(-50%,-6px);white-space:nowrap;padding:3px 7px;border-radius:999px;
+.pin-mi{position:absolute;left:50%;top:100%;transform:translate(-50%,-10px);white-space:nowrap;padding:3px 7px;border-radius:999px;
   background:var(--ink);color:var(--hivis);font:800 10.5px/1.2 var(--round);box-shadow:0 0 0 1px rgba(199,255,46,.55);pointer-events:none}
 #map[data-z=far] .pin-mi{display:none}
 
@@ -250,10 +254,7 @@ body:not(.placing) #aim,body:not(.placing):not(.building) #hint,#hint:empty{disp
 
 /* ---------- Verified ---------- */
 .ok{flex:none}
-.pin-ok{position:absolute;top:0;right:0;line-height:0;pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45));transition:transform .18s}
-#map[data-z=mid] .pin-ok{transform:translate(-4px,4px) scale(.86)}
-#map[data-z=far] .pin:not(.is-sel) .pin-ok{display:none}
-#map .pin.is-sel .pin-ok{transform:translate(4px,-4px)}
+.pin-ok{line-height:0;pointer-events:none}
 .badge{position:relative}
 .ok-c{position:absolute;top:-4px;right:-6px;line-height:0}
 .vline{display:flex;align-items:flex-start;gap:7px;margin-top:8px;font:600 14px/1.35 var(--text);color:var(--chalk)}
@@ -265,18 +266,18 @@ body:not(.placing) #aim,body:not(.placing):not(.building) #hint,#hint:empty{disp
 .fine .ok{display:inline-block;vertical-align:-3px;margin-right:6px}
 @media (max-width:350px){.actions{gap:6px}.actions .go.short{flex:none;padding:0}.actions .go.short .lbl,.vbtn.vdone .lbl{display:none}.vbtn{flex:1}}
 
-/* ---------- Reports (1.8): the status ring on a pin, and what a card says and asks ---------- */
-/* A thin ring outside the pin, with a gap: green = reported open, red with a slash = reported closed. It is neither the lime
-   outline of the pin itself nor the white ring of a selected or on-run pin, and it fades a week after the report. */
-.pin.st-open::after,.pin.st-closed::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid var(--open);pointer-events:none;transition:transform .18s}
-.pin.st-closed::after{border-color:var(--closed)}
-.pin.st-closed::before{content:"";position:absolute;left:50%;top:50%;width:3px;height:50px;margin:-25px 0 0 -1.5px;border-radius:2px;background:var(--closed);
+/* ---------- Closed right now, and what a card says and asks (reports, 1.8) ---------- */
+/* A bathroom that is closed right now, by a runner's report or by the hours the city posts, has a red outline instead of
+   the lime one and a red line through it. Open is not marked: a bathroom that is not red is open or not known to be
+   closed. (Until 2.3 the ring sat outside the pin and open had a green one.) These rules come after the on-run ones. */
+.pin.st-closed .pin-dot{box-shadow:inset 0 0 0 2.5px var(--closed)}
+#map[data-z=far] .pin.st-closed:not(.is-mine) .pin-dot{box-shadow:inset 0 0 0 4px var(--closed)}
+#map .pin.st-closed.on-run:not(.is-sel) .pin-dot{box-shadow:inset 0 0 0 2.5px var(--closed),0 0 0 3px rgba(255,255,255,.92),0 0 18px rgba(199,255,46,.55)}
+#map .pin.st-closed.is-sel .pin-dot{box-shadow:inset 0 0 0 2.5px var(--closed),0 0 0 3px #fff,0 0 24px rgba(199,255,46,.6)}
+.pin.st-closed::before{content:"";position:absolute;left:50%;top:50%;width:3px;height:32px;margin:-16px 0 0 -1.5px;border-radius:2px;background:var(--closed);
   box-shadow:0 0 0 1.5px var(--night);transform:rotate(45deg);pointer-events:none;z-index:1;transition:transform .18s}
-#map[data-z=mid] .pin.st-open::after,#map[data-z=mid] .pin.st-closed::after{transform:scale(.78)}
 #map[data-z=mid] .pin.st-closed::before{transform:rotate(45deg) scale(.78)}
-#map[data-z=far] .pin.st-open::after,#map[data-z=far] .pin.st-closed::after{transform:scale(.5)}
 #map[data-z=far] .pin.st-closed::before{transform:rotate(45deg) scale(.5)}
-#map .pin.is-sel.st-open::after,#map .pin.is-sel.st-closed::after{transform:scale(1.3)}
 #map .pin.is-sel.st-closed::before{transform:rotate(45deg) scale(1.3)}
 .sline{display:flex;align-items:center;gap:8px;margin-top:6px;font:600 14px/1.3 var(--text);color:var(--chalk)}
 .sline i{width:10px;height:10px;border-radius:50%;flex:none;background:var(--open)}
@@ -398,18 +399,8 @@ button.crow:active{background:rgba(255,255,255,.05)}
 @media (max-height:600px){.card.rep .thr{display:none}}
 #deth small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 
-/* ---------- Your thrones (2.2): a gold pin wearing a crown, and gold wherever else the bathroom shows ---------- */
-.pin.is-throne{z-index:2}
-.pin.is-throne .pin-dot{background:var(--gold);color:var(--ink);box-shadow:0 0 0 2px rgba(11,12,14,.9),0 0 16px rgba(255,194,31,.55),0 2px 10px rgba(0,0,0,.55)}
-#map[data-z=far] .pin.is-throne:not(.is-sel) .pin-dot{transform:scale(.64);box-shadow:0 0 0 3px rgba(11,12,14,.9),0 0 18px rgba(255,194,31,.7)}
-#map .pin.is-throne.is-sel .pin-dot{box-shadow:0 0 0 3px #fff,0 0 26px rgba(255,194,31,.75)}
-#map .pin.is-throne.on-run:not(.is-sel) .pin-dot{box-shadow:0 0 0 3px rgba(255,255,255,.92),0 0 18px rgba(255,194,31,.6)}
-.pin.is-throne .pin-ok{display:none}
-.pin-crown{position:absolute;left:50%;top:-8px;line-height:0;pointer-events:none;transform:translateX(-50%);transform-origin:50% 100%;
-  filter:drop-shadow(0 1px 2px rgba(0,0,0,.6));transition:transform .18s}
-#map[data-z=mid] .pin-crown{transform:translate(-50%,3px) scale(.82)}
-#map[data-z=far] .pin-crown{transform:translate(-50%,5px) scale(.66)}
-#map .pin.is-sel .pin-crown{transform:translate(-50%,-5px) scale(1.2)}
+/* ---------- Your thrones (2.2): gold where the bathroom is listed or opened ---------- */
+/* (From 2.4 its dot on the map is like every other. The gold is in the list of stops, on the card and in My thrones.) */
 .badge.gold{background:var(--gold);color:var(--ink);box-shadow:none}
 .row .rc{flex:none;line-height:0;margin:0 2px 0 4px}
 .thr .th.is-me{border-color:rgba(255,194,31,.6);background:rgba(255,194,31,.12)}
@@ -477,7 +468,7 @@ noscript{position:fixed;inset:0;display:grid;place-items:center;padding:30px;tex
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="nomap" hidden></div>
 </div>
-<noscript>Runz 2.3 needs JavaScript turned on to show the map.</noscript>
+<noscript>Runz 2.4 needs JavaScript turned on to show the map.</noscript>
 
 <script>
 (function () {
@@ -486,7 +477,7 @@ noscript{position:fixed;inset:0;display:grid;place-items:center;padding:30px;tex
 /* ================================================================
    2. Config and starter data
    ================================================================ */
-const VERSION = '2.3';
+const VERSION = '2.4';
 const STORE_KEY = 'runz:v1';
 // Shared stops live in a small hosted database (Supabase). Both values are meant to be public: this key can
 // only read stops and call the passcode-checked functions, and the passcode itself is never in this file.
@@ -581,6 +572,8 @@ const icon = (name, size) => '<svg viewBox="0 0 24 24" width="' + (size || 20) +
 const glyph = (kind, size) => '<svg viewBox="0 0 24 24" width="' + (size || 17) + '" height="' + (size || 17) +
   '" fill="currentColor" aria-hidden="true">' + (GLYPH[kind] || GLYPH.other) + '</svg>';
 // The Runz verified mark: a dark check on a lime rounded square, drawn here so it is ours alone.
+// the check inside a verified dot on the map (the dot itself is the lime badge)
+const PIN_CHECK = '<span class="pin-ok"><svg class="ok" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M5.6 12.9l4.1 4.1 8.7-9.6" fill="none" stroke="#0B0C0E" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
 const okMark = (size) => '<svg class="ok" viewBox="0 0 24 24" width="' + size + '" height="' + size + '" aria-hidden="true">' +
   '<rect x="2.5" y="2.5" width="19" height="19" rx="6.5" fill="#C7FF2E" stroke="#0B0C0E" stroke-width="2"/>' +
   '<path d="M7.4 12.6l3.1 3.1 6.1-7" fill="none" stroke="#0B0C0E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -684,10 +677,14 @@ function mapStyle() {
           // so a toilet that is also a Runz pin or a city bathroom shows once.
           'circle-opacity': 0, 'circle-stroke-opacity': 0 } }, src('poi')),
       // Green: open now by the posted hours. Red ring: closed now. Lime ring: no hours known, or they cannot say.
-      { id: 'dots', type: 'circle', source: 'dots', minzoom: 13.5,
-        paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 13.5, 3.5, 15, 5, 18, 7],
-          'circle-color': ['match', ['get', 'st'], 1, '#2BD576', LAND],
-          'circle-stroke-color': ['match', ['get', 'st'], 1, '#2BD576', 2, '#FF4D4D', '#C7FF2E'], 'circle-stroke-width': 2 } }
+      // 2.4: the same 22-point circle as a pin (radius 8.5 + outline 2.5), lime outline, red when closed right now (c = 1).
+      // They start at zoom 13.6, where pins reach their full size, so a dot and a pin are never two sizes.
+      { id: 'dots', type: 'circle', source: 'dots', minzoom: 13.6,
+        paint: { 'circle-radius': 8.5, 'circle-color': LAND,
+          'circle-stroke-color': ['case', ['==', ['get', 'c'], 1], '#FF4D4D', '#C7FF2E'], 'circle-stroke-width': 2.5 } },
+      // ...and the red line through a closed one (the picture is made by slashImage())
+      { id: 'dots-x', type: 'symbol', source: 'dots', minzoom: 13.6, filter: ['==', ['get', 'c'], 1],
+        layout: { 'icon-image': 'runz-slash', 'icon-allow-overlap': true, 'icon-ignore-placement': true } }
     ]
   };
 }
@@ -1649,7 +1646,7 @@ function keepMine(m) {
     crowns: m.crowns && typeof m.crowns === 'object' ? { thrones: m.crowns.thrones | 0, founder: m.crowns.founder | 0, first_flush: m.crowns.first_flush | 0, last_call: m.crowns.last_call | 0, royal_flush: m.crowns.royal_flush | 0 } : null,
     thrones: Array.isArray(m.my_thrones) ? m.my_thrones.filter((x) => typeof x === 'string').slice(0, 3000) : had };
   persist();
-  if (state.me.thrones.join() !== had.join()) { redraw(); pull(); }      // a throne won or lost: the gold pins follow at once, and the names on the cards are read again
+  if (state.me.thrones.join() !== had.join()) { redraw(); pull(); }      // a throne won or lost: the list and the card follow at once, and the names on the cards are read again
 }
 let courtBusy = false;
 function loadCourt(club) {
@@ -1804,14 +1801,14 @@ function kingdomsHTML() {
 }
 
 /* ================================================================
-   4h. Your thrones on the map (2.2)
+   4h. Your thrones (2.2)
    ================================================================
-   A bathroom where this runner sits on the throne is marked wherever it shows: its pin turns gold and wears a crown, its
-   row in the list of stops carries a crown, its seat on the card is gold, and My stats lists them all. Which bathrooms
+   A bathroom where this runner sits on the throne is marked where it is listed or opened: its row in the list of stops
+   carries a crown, its seat on the card is gold, and My stats lists them all. (Until 2.3 its pin on the map was gold
+   and wore a crown too; from 2.4 every dot on the map looks the same.) Which bathrooms
    those are comes from the server with the runner's numbers: it goes by the phone, not by the name, so two runners
    called the same never see each other's crowns. */
 const CROWN_PATH = 'M3.2 15.2 1.6 4.4l5.6 4.3L12 1.8l4.8 6.9 5.6-4.3-1.6 10.8z';
-const PIN_CROWN = '<svg viewBox="0 0 24 17" width="24" height="17" aria-hidden="true"><path d="' + CROWN_PATH + '" fill="#FFC21F" stroke="#0B0C0E" stroke-width="1.7" stroke-linejoin="round"/></svg>';
 const goldCrown = (w) => '<svg class="gcr" viewBox="0 0 24 17" width="' + w + '" height="' + Math.round(w * 17 / 24) + '" aria-hidden="true"><path d="' + CROWN_PATH + '" fill="#FFC21F"/></svg>';
 const TITLE_SEAT = { king: 'kg', queen: 'qn', monarch: 'mn' };
 let helloAt = 0;                          // when this phone last said hello, so its thrones stay fresh without asking too often
@@ -1826,8 +1823,8 @@ function myThronesHTML(m) {
   return '<h3 class="sub">My thrones</h3>' + (list.length ? '<div class="crows" id="my-thrones">' + list.map((s) =>
       '<button class="crow" data-act="throne-go" data-id="' + esc(s.id) + '"><span class="pl gold">' + goldCrown(20) + '</span><span class="t"><b>' + esc(s.name) + '</b><small>' +
       esc(KINDS[s.kind].label) + (verified(s) ? ', verified ' + lastText(s.vat) : '') + '</small></span><span class="chev">' + icon('chev', 18) + '</span></button>').join('') + '</div>' +
-      '<p class="fine tight">Your thrones are gold on the map. Tap one to go to it.</p>'
-    : '<p class="fine tight">' + (title ? 'None yet. Verify a bathroom more than any other ' + title + ' in 90 days and its throne is yours, in gold on your map.'
+      '<p class="fine tight">Tap one to go to it on the map.</p>'
+    : '<p class="fine tight">' + (title ? 'None yet. Verify a bathroom more than any other ' + title + ' in 90 days and its throne is yours.'
       : 'Pick a title under Edit profile to sit on thrones.') + '</p>');
 }
 
@@ -2072,17 +2069,30 @@ function dots() {
   city.dots.forEach(function (s) { out.push(s); });
   return out;
 }
+function slashImage() {
+  if (!map) return;
+  try {
+    if (map.hasImage('runz-slash')) return;
+    const R = 3, N = 36 * R, c = document.createElement('canvas');
+    c.width = c.height = N;
+    const g = c.getContext('2d');
+    g.translate(N / 2, N / 2); g.rotate(Math.PI / 4); g.lineCap = 'round';
+    g.strokeStyle = '#14171A'; g.lineWidth = 6 * R; g.beginPath(); g.moveTo(0, -14.5 * R); g.lineTo(0, 14.5 * R); g.stroke();
+    g.strokeStyle = '#FF4D4D'; g.lineWidth = 3 * R; g.beginPath(); g.moveTo(0, -14.5 * R); g.lineTo(0, 14.5 * R); g.stroke();
+    map.addImage('runz-slash', { width: N, height: N, data: new Uint8Array(g.getImageData(0, 0, N, N).data.buffer) }, { pixelRatio: R });
+  } catch (e) {}
+}
 function drawDots() {
   if (!map || !map.getSource) return;
   let src = null;
   try { src = map.getSource('dots'); } catch (e) {}
   if (!src) return;
   const now = nyParts(Date.now());
-  const feats = dots().map(function (s) {
+  const feats = dots().map(function (s) {                       // c: closed right now (the only thing a dot shows besides being there)
     const x = openState(s, now);
-    return { type: 'Feature', geometry: { type: 'Point', coordinates: [s.lng, s.lat] }, properties: { id: s.id, st: !x ? 0 : x.st === 'open' ? 1 : x.st === 'closed' ? 2 : 0 } };
+    return { type: 'Feature', geometry: { type: 'Point', coordinates: [s.lng, s.lat] }, properties: { id: s.id, c: x && x.st === 'closed' ? 1 : 0 } };
   });
-  const sig = feats.map((f) => f.properties.id + f.properties.st).join('|');
+  const sig = feats.map((f) => f.properties.id + f.properties.c).join('|');
   if (sig === dotSig) return;
   dotSig = sig;
   src.setData({ type: 'FeatureCollection', features: feats });
@@ -2227,6 +2237,9 @@ function startMap() {
   });
   map.on('error', function () { if (state.basemap === 'loading') setBasemap('off'); });
   map.on('style.load', drawRun);               // a reloaded street map starts without the run line: draw it again
+  map.on('style.load', slashImage);            // ...and without the red line for closed dots
+  map.on('styleimagemissing', function (e) { if (e && e.id === 'runz-slash') slashImage(); });
+  slashImage();
   setTimeout(function () { if (state.basemap === 'loading') setBasemap('off'); }, 10000);
   window.addEventListener('online', retryBasemap);
 
@@ -2286,24 +2299,14 @@ function syncPins() {
     p.marker.setLngLat([s.lng, s.lat]);
     const okNow = SHARED_ON && verified(s);
     const st = ringState(s);
-    const crown = myThrone(s);
-    p.el.setAttribute('aria-label', s.name + (crown ? ', your throne' : '') + (okNow ? ', verified' : '') + (st ? (st.by === 'report' ? ', reported ' + st.st : ', ' + st.st + ' now') : ''));
-    p.el.classList.toggle('is-throne', crown);
-    if (!!p.crown !== crown) {                  // the crown on a throne this runner holds
-      p.crown = crown;
-      if (crown) { const m = document.createElement('span'); m.className = 'pin-crown'; m.innerHTML = PIN_CROWN; p.el.appendChild(m); }
-      else { const m = p.el.querySelector('.pin-crown'); if (m) m.remove(); }
-    }
-    p.el.classList.toggle('st-open', !!st && st.st === 'open');
+    // 2.4, the simple map: an open lime circle, filled with the check inside once verified, red with a line through it when
+    // closed right now. Whose throne it is, and that it is open, are on the card and in the list; here they are only said,
+    // for a screen reader. The type of bathroom is on the card too, no longer drawn in the dot.
+    p.el.setAttribute('aria-label', s.name + (myThrone(s) ? ', your throne' : '') + (okNow ? ', verified' : '') + (st ? (st.by === 'report' ? ', reported ' + st.st : ', ' + st.st + ' now') : ''));
     p.el.classList.toggle('st-closed', !!st && st.st === 'closed');
     p.el.classList.toggle('is-mine', solid(s));
-    if (!!p.ok !== okNow) {                     // the checkmark on a verified pin
-      p.ok = okNow;
-      if (okNow) { const m = document.createElement('span'); m.className = 'pin-ok'; m.innerHTML = okMark(18); p.el.appendChild(m); }
-      else { const m = p.el.querySelector('.pin-ok'); if (m) m.remove(); }
-    }
+    if (!!p.ok !== okNow) { p.ok = okNow; p.el.firstChild.innerHTML = okNow ? PIN_CHECK : ''; }      // the check inside a verified dot
     p.el.classList.toggle('is-sel', state.sel === s.id);
-    if (p.kind !== s.kind) { p.kind = s.kind; p.el.firstChild.innerHTML = glyph(s.kind); }
   });
   pins.forEach(function (p, id) { if (!want.has(id)) { p.marker.remove(); pins.delete(id); } });
   nearCount.clear(); tagPins();
@@ -2605,7 +2608,7 @@ function sheetHTML() {
     const hid = state.hidden.size, own = state.mine.length;
     if (SHARED_ON) return head(stops().length + ' stops') + '<div class="sheet-body">' + listRows(false) +
       '<p class="fine">' + okMark(15) + 'A runner stood within 0.1 mi and verified it in the last 6 months. To verify a bathroom, open it when you’re there and tap Verify.</p>' +
-      '<p class="fine">Dots on the map are bathrooms from New York City’s list and from OpenStreetMap that no runner has added yet. Green means open now by the posted hours, a red ring means closed. The hours come from NYC Open Data and are not live.</p>' +
+      '<p class="fine">On the map an open circle is a bathroom no runner has verified yet. Some of those come from New York City’s list and from OpenStreetMap and are not in Runz until a runner adds them. A red circle with a line through it is closed right now, by a runner’s report or by the hours the city posts. The hours come from NYC Open Data and are not live.</p>' +
       '<p class="fine" id="sync-line">' + syncLine() + '</p>' +
       (state.pass ? '<p class="fine" id="who">Adding stops as <b>' + esc(state.pass.nick) + '</b>' +
         (state.prof.title || state.prof.club ? ' (' + [TITLES[state.prof.title], state.prof.club].filter(Boolean).map(esc).join(', ') + ')' : '') +
